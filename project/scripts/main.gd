@@ -208,11 +208,12 @@ func _build_world() -> void:
 		["prop_tree", 5.6, 0.365, 4.6],
 		["prop_well", 3.2, 0.24, -12.0],
 	]
-	for p in props:
+	for p: Array in props:
 		var c := PathUtils.at(p[2])
 		var tg := PathUtils.tangent(p[2])
 		var n := Vector2(-tg.y, tg.x)
-		var pos := c + n * p[3]
+		var side: float = p[3]
+		var pos: Vector2 = c + n * side
 		pos.x = clampf(pos.x, -WORLD_SIZE * 0.5 + 3.5, WORLD_SIZE * 0.5 - 3.5)
 		pos.y = clampf(pos.y, -WORLD_SIZE * 0.5 + 3.5, WORLD_SIZE * 0.5 - 3.5)
 		add_child(_make_paper_sprite(p[0], p[1], Vector3(pos.x, 0.0, pos.y)))
@@ -565,7 +566,7 @@ func _build_intro() -> void:
 func _draw_intro() -> void:
 	var s := _intro.size
 	_intro.draw_rect(Rect2(Vector2.ZERO, s), PAPER)
-	var font := get_theme_default_font()
+	var font: Font = _intro.get_theme_default_font()
 	if font == null:
 		return
 	var ts := int(clampf(s.x * 0.075, 34.0, 92.0))

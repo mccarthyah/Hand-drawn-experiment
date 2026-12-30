@@ -78,15 +78,17 @@ func _probe_renderer(out_dir: String) -> void:
 	mi.mesh = _solid_quad(1.4, 1.4)
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat.albedo_color = Color(0.9, 0.2, 0.2)
 	mi.material_override = mat
 	probe.add_child(mi)
 
-	# second quad at a different depth: if depth testing works, the red one wins
+	# second quad further away: if depth testing works, the red one wins
 	var mi2 := MeshInstance3D.new()
 	mi2.mesh = _solid_quad(1.0, 1.0)
 	var mat2 := StandardMaterial3D.new()
 	mat2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat2.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mat2.albedo_color = Color(0.1, 0.8, 0.2)
 	mi2.material_override = mat2
 	mi2.position = Vector3(0.0, 0.0, -1.0)
