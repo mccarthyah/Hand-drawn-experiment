@@ -53,8 +53,42 @@ func _ready() -> void:
 			print("SCREENSHOT %s %dx%d" % [label, img.get_width(), img.get_height()])
 		else:
 			print("SCREENSHOT %s FAILED (no image)" % label)
+		if label == "wide_1280x720":
+			_dump_diagnostics(main, out_dir)
 	print("SCREENSHOT_DONE")
 	get_tree().quit(0)
+
+
+func _dump_diagnostics(main: Node, out_dir: String) -> void:
+	## Saves the raw texture of every SubViewport and logs camera / material facts
+	## so the 3D panes can be inspected without any UI on top.
+	var idx := 0
+	for cl in main.get_children():
+		if cl is CanvasLayer:
+			for c in cl.get_children():
+				if c is SubViewportContainer:
+					var vp: SubViewport = c.get_child(0) as SubViewport
+					await RenderingServer.frame_post_draw
+					var vimg: Image = vp.get_texture().get_image()
+					if vimg != null:
+						vimg.save_png("%s/raw_vp_%d.png" % [out_dir, idx])
+						print("RAW_VP %d size=%s" % [idx, str(vimg.get_size())])
+					idx += 1
+	var cam: Camera3D = main.get("_cam_hero")
+	print("HERO_CAM pos=%s rot=%s fov=%.1f current=%s vp_size=%s" % [str(cam.global_position), str(cam.global_rotation_degrees), cam.fov, str(cam.current), str(cam.get_viewport().get_visible_rect().size)])
+	for wz in [Vector3(0, 0, 15), Vector3(0, 0, 0), Vector3(0, 0, -10), Vector3(0, 0, -25), Vector3(0, 0, -40), Vector3(0, 5, -10)]:
+		print("  unproject %s -> %s" % [str(wz), str(cam.unproject_position(wz))])
+	# materials of the first two MeshInstance3D children of main
+	var n := 0
+	for ch in main.get_children():
+		if ch is MeshInstance3D:
+			var mi: MeshInstance3D = ch
+			var mat := mi.material_override as StandardMaterial3D
+			var tex_size := Vector2.ZERO
+			if mat != null and mat.albedo_texture != null:
+				tex_size = mat.albedo_texture.get_size()
+			print("MESH %d pos=%s aabb=%s tex=%s shading=%d visible=%s" % [n, str(mi.global_position), str(mi.get_aabb()), str(tex_size), (mat.shading_mode if mat != null else -1), str(mi.visible)])
+			n += 1
 
 
 func _probe_renderer(out_dir: String) -> void:
