@@ -1,0 +1,64 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1msavepack[22m | Started Packing (102 steps)[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/Caveat-SemiBold.woff2-1f34f990c42560402046d9a1c2adf16b.fontdata[39m[0m
+[   1% ] [90m[1msavepack[22m | Storing File: res://assets/fonts/Caveat-SemiBold.woff2.import[39m[0m
+[   5% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/char_cat.png-db5d68740db6bdc062000df0695a5589.ctex[39m[0m
+[   5% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/char_cat.png.import[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/char_mara.png-7958241ba205553b7ecb7c31c50c8f36.ctex[39m[0m
+[   9% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/char_mara.png.import[39m[0m
+[  13% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/char_pip.png-f79cd493312be6f454c86509d5253c6d.ctex[39m[0m
+[  13% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/char_pip.png.import[39m[0m
+[  17% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/char_tomas.png-9bd8b75f771bd30222e55fea0906f8cf.ctex[39m[0m
+[  17% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/char_tomas.png.import[39m[0m
+[  21% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/prop_cloud.png-459cea5e4cdb85a3f86b7737b2c4ea39.ctex[39m[0m
+[  21% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/prop_cloud.png.import[39m[0m
+[  26% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/prop_cottage.png-114f2aff4c8b2aa60593cb052b080428.ctex[39m[0m
+[  26% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/prop_cottage.png.import[39m[0m
+[  30% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/prop_sun.png-0e066a9388d0ad3f28ef2d3a2d7b156b.ctex[39m[0m
+[  30% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/prop_sun.png.import[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/prop_tree.png-e036a0c70aca59003c3db450e0e9b3d2.ctex[39m[0m
+[  33% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/prop_tree.png.import[39m[0m
+[  37% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/prop_well.png-f94d4105a0555da0f671173faec5cbb0.ctex[39m[0m
+[  37% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/prop_well.png.import[39m[0m
+[  41% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/prop_windmill.png-e3019477746b1cd3fab2be512124aac1.ctex[39m[0m
+[  41% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/prop_windmill.png.import[39m[0m
+[  45% ] [90m[1msavepack[22m | Storing File: res://assets/sprites/sprites.json[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/ground.png-1c656240c2e4e7695bb1d95ac269a933.ctex[39m[0m
+[  50% ] [90m[1msavepack[22m | Storing File: res://assets/textures/ground.png.import[39m[0m
+[  54% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/hills_panorama.png-302c6ec6d29ecd60cd0603e935581d7a.ctex[39m[0m
+[  54% ] [90m[1msavepack[22m | Storing File: res://assets/textures/hills_panorama.png.import[39m[0m
+[  58% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/ui_strip.png-cfc247417b817242eacc2abca3cd987a.ctex[39m[0m
+[  58% ] [90m[1msavepack[22m | Storing File: res://assets/textures/ui_strip.png.import[39m[0m
+[  62% ] [90m[1msavepack[22m | Storing File: res://scripts/main.gdc[39m[0m
+[  66% ] [90m[1msavepack[22m | Storing File: res://scripts/map_view.gdc[39m[0m
+[  69% ] [90m[1msavepack[22m | Storing File: res://scripts/path_utils.gdc[39m[0m
+[  74% ] [90m[1msavepack[22m | Storing File: res://scripts/screenshot.gdc[39m[0m
+[  78% ] [90m[1msavepack[22m | Storing File: res://scripts/walker.gdc[39m[0m
+[  82% ] [90m[1msavepack[22m | Storing File: res://shaders/sky_paper.gdshader[39m[0m
+[  86% ] [90m[1msavepack[22m | Storing File: res://.godot/imported/icon.png-487276ed1e3a0c39cad0279d744ee560.ctex[39m[0m
+[  86% ] [90m[1msavepack[22m | Storing File: res://icon.png.import[39m[0m
+[  90% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://.godot/exported/133200997/export-97c0eb79b503e17467f81f922d3ac25e-screenshot.scn[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://scripts/main.gd.remap[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://scripts/map_view.gd.remap[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://scripts/path_utils.gd.remap[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://scripts/screenshot.gd.remap[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://scripts/walker.gd.remap[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://main.tscn.remap[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://screenshot.tscn.remap[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://.godot/global_script_class_cache.cfg[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://icon.png[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://.godot/uid_cache.bin[39m[0m
+[  94% ] [90m[1msavepack[22m | Storing File: res://project.binary[39m[0m
+[92m[ DONE ][39m [1msavepack[22m
+[0m
