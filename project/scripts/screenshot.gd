@@ -62,20 +62,31 @@ func _ready() -> void:
 func _dump_diagnostics(main: Node, out_dir: String) -> void:
 	## Saves the raw texture of every SubViewport and logs camera / mesh facts so
 	## the 3D panes can be inspected without any UI on top.
-	var idx := 0
+	# Snapshot the SubViewports first: awaiting a frame can let the view layer be
+	# rebuilt (window resize), which would free the containers mid-iteration.
+	var vps: Array = []
 	for cl in main.get_children():
-		if cl is CanvasLayer:
+		if cl is CanvasLayer and is_instance_valid(cl):
 			for c in cl.get_children():
 				if c is SubViewportContainer and c.get_child_count() > 0 and c.get_child(0) is SubViewport:
-					var vp: SubViewport = c.get_child(0) as SubViewport
-					await RenderingServer.frame_post_draw
-					var vimg: Image = vp.get_texture().get_image()
-					if vimg != null:
-						vimg.save_png("%s/raw_vp_%d.png" % [out_dir, idx])
-						print("RAW_VP %d size=%s tex=%s" % [idx, str(vimg.get_size()), str(vp.get_texture().get_size())])
-					else:
-						print("RAW_VP %d no image" % idx)
-					idx += 1
+					vps.append(c.get_child(0))
+	var idx := 0
+	for vpv in vps:
+		if not is_instance_valid(vpv):
+			idx += 1
+			continue
+		var vp: SubViewport = vpv
+		await RenderingServer.frame_post_draw
+		if not is_instance_valid(vp):
+			idx += 1
+			continue
+		var vimg: Image = vp.get_texture().get_image()
+		if vimg != null:
+			vimg.save_png("%s/raw_vp_%d.png" % [out_dir, idx])
+			print("RAW_VP %d size=%s tex=%s" % [idx, str(vimg.get_size()), str(vp.get_texture().get_size())])
+		else:
+			print("RAW_VP %d no image" % idx)
+		idx += 1
 	var cam: Camera3D = main.get("_cam_hero")
 	if cam != null and is_instance_valid(cam):
 		print("HERO_CAM pos=%s rot=%s fov=%.1f current=%s vp=%s" % [str(cam.global_position), str(cam.global_rotation_degrees), cam.fov, str(cam.current), str(cam.get_viewport().get_visible_rect().size)])

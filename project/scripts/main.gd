@@ -29,8 +29,8 @@ const WALKERS := [
 const HERO_PIVOT := Vector3(0.0, 2.0, 1.5)
 const HERO_PITCH := -20.0
 const HERO_EXTENT := 60.0      # world width the valley view frames
-const PIP_EXTENT := 9.5        # world width the Pip & cat close-up frames
-const TOMAS_EXTENT := 8.5
+const PIP_EXTENT := 6.5        # world width the Pip & cat close-up frames
+const TOMAS_EXTENT := 6.0
 const GAP := 8.0
 
 var _walkers: Array = []
@@ -316,6 +316,39 @@ func _make_camera(fov: float, near: float, far: float) -> Camera3D:
 	return cam
 
 
+func _place_closeup(rig: Node3D, cam: Camera3D, target: Vector3, dist: float, eye_height: float, look_height: float) -> void:
+	## Puts a close-up rig on the valley path at `target`, then backs the camera
+	## off `dist` metres along the path corridor, raised by `eye_height`, aimed at
+	## the walker. Both directions along the corridor are tried; whichever keeps
+	## the camera inside the walkable stretch of path wins.
+	var t0 := _nearest_path_t(target)
+	var along := 140.0 / float(maxi(PathUtils.POINTS.size() - 1, 1))
+	var back := dist / along
+	var t_fwd := clampf(t0 + back, PathUtils.T_MIN, PathUtils.T_MAX)
+	var t_bwd := clampf(t0 - back, PathUtils.T_MIN, PathUtils.T_MAX)
+	var best_t := t_fwd if absf(t_fwd - (t0 + back)) <= absf(t_bwd - (t0 - back)) else t_bwd
+	var p := PathUtils.at(best_t)
+	var eye := Vector3(p.x, eye_height, p.y)
+	var look := Vector3(target.x, look_height, target.z)
+	rig.position = eye
+	rig.look_at(look, Vector3.UP)
+	cam.position = Vector3.ZERO
+
+
+func _nearest_path_t(target: Vector3) -> float:
+	var best := 0.5
+	var best_d := INF
+	var steps := 120
+	for i in steps + 1:
+		var t := float(i) / float(steps)
+		var q := PathUtils.at(t)
+		var dd := Vector2(q.x - target.x, q.y - target.z).length_squared()
+		if dd < best_d:
+			best_d = dd
+			best = t
+	return best
+
+
 func _dist_for_extent(extent: float, fov: float, aspect: float, min_vertical: float = 0.0) -> float:
 	var half := tan(deg_to_rad(fov) * 0.5)
 	var d_h := (extent * 0.5) / (half * maxf(aspect, 0.05))
@@ -389,10 +422,10 @@ func _layout() -> void:
 	_hero_dist = clampf(_dist_for_extent(HERO_EXTENT, _cam_hero.fov, a0, 22.0), 14.0, 44.0)
 	_hero_dist_target = _hero_dist
 	var a1: float = rects[1].size.x / rects[1].size.y
-	_pip_dist = clampf(_dist_for_extent(PIP_EXTENT, _cam_pip.fov, a1, 6.0), 8.0, 20.0)
+	_pip_dist = clampf(_dist_for_extent(PIP_EXTENT, _cam_pip.fov, a1, 6.0), 7.0, 15.0)
 	if two_by_two:
 		var a3: float = rects[3].size.x / rects[3].size.y
-		_tomas_dist = clampf(_dist_for_extent(TOMAS_EXTENT, _cam_tomas.fov, a3, 6.0), 8.0, 20.0)
+		_tomas_dist = clampf(_dist_for_extent(TOMAS_EXTENT, _cam_tomas.fov, a3, 6.0), 7.0, 15.0)
 
 	_layout_ui(rects, w, h)
 
@@ -624,22 +657,20 @@ func _process(delta: float) -> void:
 	_hero_rig.rotation = Vector3(deg_to_rad(HERO_PITCH), _hero_yaw, 0.0)
 	_cam_hero.position = Vector3(0.0, 0.0, _hero_dist)
 
-	# Pip & cat close-up: follow the midpoint between them
+	# Close-ups: the camera trails the walker along the path and looks straight
+	# at them. The corridor just behind the path is kept free of scenery, so a
+	# close-up that sits on the path is never blocked by a paper tree.
 	if _walkers.size() >= 4:
 		var pip: Node3D = _walkers[2]
 		var cat: Node3D = _walkers[3]
 		var mid: Vector3 = (pip.position + cat.position) * 0.5
-		_pip_pivot = mid if _pip_pivot == Vector3.INF else _pip_pivot.lerp(mid, 1.0 - exp(-3.0 * delta))
-		_pip_rig.position = _pip_pivot + Vector3(0.0, 1.8, 0.0)
-		_pip_rig.rotation = Vector3(deg_to_rad(-22.0), deg_to_rad(12.0), 0.0)
-		_cam_pip.position = Vector3(0.0, 0.0, _pip_dist)
+		_pip_pivot = mid if _pip_pivot == Vector3.INF else _pip_pivot.lerp(mid, 1.0 - exp(-3.5 * delta))
+		_place_closeup(_pip_rig, _cam_pip, _pip_pivot, _pip_dist, 4.0, 1.7)
 
 		# Tomas' lane (only shown in the 2x2 layout)
 		var tomas: Node3D = _walkers[1]
-		_tomas_pivot = tomas.position if _tomas_pivot == Vector3.INF else _tomas_pivot.lerp(tomas.position, 1.0 - exp(-3.0 * delta))
-		_tomas_rig.position = _tomas_pivot + Vector3(0.0, 2.0, 0.0)
-		_tomas_rig.rotation = Vector3(deg_to_rad(-22.0), deg_to_rad(-14.0), 0.0)
-		_cam_tomas.position = Vector3(0.0, 0.0, _tomas_dist)
+		_tomas_pivot = tomas.position if _tomas_pivot == Vector3.INF else _tomas_pivot.lerp(tomas.position, 1.0 - exp(-3.5 * delta))
+		_place_closeup(_tomas_rig, _cam_tomas, _tomas_pivot, _tomas_dist, 4.4, 2.1)
 
 	# walkers: step along the path, then face the hero camera
 	for w in _walkers:
