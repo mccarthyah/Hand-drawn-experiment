@@ -1,0 +1,86 @@
+name: Godot 4.8 Web export
+
+on:
+  push:
+    branches: ["arena/b00d1f41-hand-drawn-experiment"]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  TEMPLATES_DIR: "4.8.stable"
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install runtime libraries for the Godot editor
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 mesa-utils libegl1 libgl1-mesa-dri libpulse0 libasound2t64 || \
+          sudo apt-get install -y -qq xvfb libgl1 mesa-utils libegl1 libgl1-mesa-dri libpulse0 libasound2
+
+      - name: Download Godot 4.8 and the export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}"
+          curl -fsSL "${base}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/Godot_v${GODOT_VERSION}_linux.x86_64"
+          ln -sf "$HOME/.local/bin/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          curl -fsSL "${base}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/godot" --version
+          ls "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}/" | head -30
+
+      - name: Import project (headless)
+        run: |
+          set -uo pipefail
+          mkdir -p ci-logs
+          godot --headless --path project --import --log-file "$PWD/ci-logs/import.log" 2>&1 | tee ci-logs/import.stdout.log || true
+          echo "--- import log errors ---"
+          grep -nE "SCRIPT ERROR|Parse Error|ERROR:" ci-logs/import.log | head -40 || echo "no errors in import.log"
+          ls project/.godot/imported 2>/dev/null | head -5
+
+      - name: Render screenshots with a real (software GL) renderer
+        run: |
+          set -uo pipefail
+          mkdir -p ci-logs shots_out
+          export LIBGL_ALWAYS_SOFTWARE=1
+          ls /usr/lib/x86_64-linux-gnu/dri/ 2>/dev/null | head -5 || true
+          timeout 300 xvfb-run -a -s "-screen 0 1920x1200x24" \
+            godot --path project res://screenshot.tscn -- "$PWD/shots_out" \
+            --log-file "$PWD/ci-logs/shots.log" 2>&1 | tee ci-logs/shots.stdout.log || true
+          echo "--- shots log ---"
+          tail -40 ci-logs/shots.stdout.log
+          ls -la shots_out shots_out/../probe 2>/dev/null || true
+
+      - name: Export Web build
+        run: |
+          set -uo pipefail
+          mkdir -p build/web
+          godot --headless --path project --export-release "Web" "$PWD/build/web/index.html" --log-file "$PWD/ci-logs/export.log" 2>&1 | tee ci-logs/export.stdout.log || true
+          echo "--- export log tail ---"
+          tail -30 ci-logs/export.stdout.log
+          ls -la build/web
+          test -s build/web/index.html && echo "EXPORT_OK"
+
+      - name: Pack outputs
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          (cd build/web && zip -qr ../../dist/paper-valley-web.zip .) || true
+          (cd shots_out && zip -qr ../dist/screenshots.zip .) || true
+          cp ci-logs/*.log ci-logs/*.stdout.log dist/ 2>/dev/null || true
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paper-valley-web-export
+          path: dist/
+          if-no-files-found: warn
