@@ -991,7 +991,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if (mask & MOUSE_BUTTON_MASK_RIGHT) != 0 or (mask & MOUSE_BUTTON_MASK_MIDDLE) != 0:
 			_pan_view(mm.relative.x, mm.relative.y)
 		elif (mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-			if (mask & MOUSE_BUTTON_MASK_SHIFT) != 0:
+			if mm.shift_pressed:
 				_pan_view(mm.relative.x, mm.relative.y)
 			else:
 				_orbit(mm.relative.x, mm.relative.y)
