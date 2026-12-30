@@ -64,6 +64,8 @@ var _hero_pan := Vector2.ZERO          # pivot offset on the ground sheet (x, z)
 var _hero_pan_target := Vector2.ZERO
 var _hero_dist_home := 27.0
 var _hero_view_h := 417.0
+var _pip_cone := 0.50          # tan(horizontal fov / 2) of the Pip close-up
+var _tomas_cone := 0.50
 var _pip_dist := 8.0
 var _tomas_dist := 9.0
 # close-up cameras: smoothed eye position and look point (set once, then
@@ -359,7 +361,7 @@ func _make_camera(fov: float, near: float, far: float) -> Camera3D:
 	return cam
 
 
-func _pick_closeup_eye(target: Vector3, dist: float, eye_height: float, occluders: Array, state: Dictionary) -> Array:
+func _pick_closeup_eye(target: Vector3, dist: float, eye_height: float, occluders: Array, state: Dictionary, cone: float) -> Array:
 	## Picks where a close-up camera should stand: `dist` metres along the path
 	## corridor (in the direction it is already using, unless the other side is
 	## clearly better), at the lateral slot it is already in (unless another is
@@ -390,7 +392,7 @@ func _pick_closeup_eye(target: Vector3, dist: float, eye_height: float, occluder
 			for ov in occluders:
 				var o: Node3D = ov
 				var hw: float = o.get("sheet_half_width")
-				sight = minf(sight, _sight_clearance(eye, target, o.position, hw))
+				sight = minf(sight, _sight_clearance(eye, target, o.position, hw, cone))
 			# cost of cutting the corridor short or standing far off the path
 			var base: float = (m.y - dist) * 0.5 - absf(float(lat)) * 0.06
 			# stickiness: stay where we are unless another spot is clearly better.
@@ -414,7 +416,7 @@ func _pick_closeup_eye(target: Vector3, dist: float, eye_height: float, occluder
 	return [best_eye, best_slot, best_dir]
 
 
-func _sight_clearance(eye: Vector3, goal: Vector3, other: Vector3, half_width: float) -> float:
+func _sight_clearance(eye: Vector3, goal: Vector3, other: Vector3, half_width: float, cone: float) -> float:
 	## How clear the sight line from the camera to its subject is of another
 	## walker's paper sheet, in metres. The sheet blocks not just the straight
 	## line but a widening cone: a 2 m tall sheet half a metre off the line is
@@ -429,9 +431,8 @@ func _sight_clearance(eye: Vector3, goal: Vector3, other: Vector3, half_width: f
 		return p.distance_to(a) - half_width
 	var along: float = clampf((p - a).dot(ab) / l2, 0.0, 1.0) * sqrt(l2)
 	var perp: float = (p - (a + ab * clampf((p - a).dot(ab) / l2, 0.0, 1.0))).length()
-	# half-width of the close-up camera's view cone at this distance
-	var cone: float = 0.17 * along
-	return perp - half_width - cone
+	# half-width of the close-up lens's view at this distance
+	return perp - half_width - cone * along
 
 
 func _march_path(t0: float, dir: float, dist: float) -> Vector2:
@@ -608,9 +609,16 @@ func _layout() -> void:
 		_hero_dist_target = clampf(_hero_dist_target, ZOOM_MIN, ZOOM_MAX)
 	var a1: float = rects[1].size.x / maxf(rects[1].size.y, 1.0)
 	_pip_dist = clampf(_dist_for_extent(PIP_EXTENT, _cam_pip.fov, a1, 6.0), 7.0, 15.0)
+	# how wide the close-up lens sees at a given distance: used to keep other
+	# walkers' paper sheets out of the frame (a sheet beside the camera still
+	# fills the edge of a wide pane)
+	_pip_cone = tan(deg_to_rad(_cam_pip.fov) * 0.5) * maxf(a1, 0.2) * 1.12
 	if two_by_two:
 		var a3: float = rects[3].size.x / maxf(rects[3].size.y, 1.0)
 		_tomas_dist = clampf(_dist_for_extent(TOMAS_EXTENT, _cam_tomas.fov, a3, 6.0), 7.0, 15.0)
+		_tomas_cone = tan(deg_to_rad(_cam_tomas.fov) * 0.5) * maxf(a3, 0.2) * 1.12
+	else:
+		_tomas_cone = _pip_cone
 
 	_layout_ui(rects, w, h)
 
@@ -882,7 +890,7 @@ func _process(delta: float) -> void:
 		var pip_c: Vector3 = pip.call("sheet_anchor")
 		var cat_c: Vector3 = cat.call("sheet_anchor")
 		var pip_mid: Vector3 = (pip_c + cat_c) * 0.5
-		var pip_pick := _pick_closeup_eye(pip_mid, _pip_dist, PIP_EYE_H, [mara, tomas], _pip_cam_state)
+		var pip_pick := _pick_closeup_eye(pip_mid, _pip_dist, PIP_EYE_H, [mara, tomas], _pip_cam_state, _pip_cone)
 		var pip_eye_target: Vector3 = pip_pick[0]
 		_pip_cam_state = { "slot": pip_pick[1], "dir": pip_pick[2] }
 		_pip_eye = _damp3(_pip_eye, pip_eye_target, 2.6, delta)
@@ -891,7 +899,7 @@ func _process(delta: float) -> void:
 
 		# Tomas' lane (only shown in the 2x2 layout)
 		var tomas_c: Vector3 = tomas.call("sheet_anchor")
-		var tomas_pick := _pick_closeup_eye(tomas_c, _tomas_dist, TOMAS_EYE_H, [mara, pip, cat], _tomas_cam_state)
+		var tomas_pick := _pick_closeup_eye(tomas_c, _tomas_dist, TOMAS_EYE_H, [mara, pip, cat], _tomas_cam_state, _tomas_cone)
 		var tomas_eye_target: Vector3 = tomas_pick[0]
 		_tomas_cam_state = { "slot": tomas_pick[1], "dir": tomas_pick[2] }
 		_tomas_eye = _damp3(_tomas_eye, tomas_eye_target, 2.6, delta)
