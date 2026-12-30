@@ -8,6 +8,12 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 env:
   GODOT_VERSION: "4.8-stable"
@@ -20,6 +26,8 @@ jobs:
     if: "!contains(github.event.head_commit.message || '', '[ci-results]')"
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      export_ok: ${{ steps.export.outputs.ok }}
     steps:
       - uses: actions/checkout@v4
 
@@ -67,6 +75,7 @@ jobs:
           ls -la shots_out 2>/dev/null || true
 
       - name: Export Web build
+        id: export
         run: |
           set +e
           mkdir -p build/web
@@ -74,7 +83,13 @@ jobs:
           echo "--- export log tail ---"
           tail -30 ci-logs/export.stdout.log
           ls -la build/web
-          if [ -s build/web/index.html ] && [ -s build/web/index.pck ] && [ -s build/web/index.wasm ]; then echo "EXPORT_OK"; else echo "EXPORT_FAILED"; fi
+          if [ -s build/web/index.html ] && [ -s build/web/index.pck ] && [ -s build/web/index.wasm ]; then
+            echo "EXPORT_OK"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "EXPORT_FAILED"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Pack outputs into .ci-results
         run: |
@@ -88,6 +103,12 @@ jobs:
           cp ci-logs/*.log ci-logs/*.stdout.log .ci-results/logs/ 2>/dev/null
           ls -la .ci-results .ci-results/screenshots .ci-results/logs
           echo "pack done"
+
+      - name: Upload Pages artifact
+        if: steps.export.outputs.ok == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
 
       - name: Upload workflow artifact for humans
         if: always()
@@ -111,3 +132,17 @@ jobs:
           git commit -q -m "[ci-results] Godot 4.8 web export + screenshots (${{ github.run_id }})"
           git pull --rebase origin "${GITHUB_REF_NAME}" || true
           git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  deploy:
+    # Publish the exported web build to GitHub Pages:
+    # https://mccarthyah.github.io/Hand-drawn-experiment/
+    needs: export
+    if: needs.export.outputs.export_ok == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
