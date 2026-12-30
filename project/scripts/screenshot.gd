@@ -54,7 +54,7 @@ func _ready() -> void:
 		else:
 			print("SCREENSHOT %s FAILED (no image)" % label)
 		if label == "wide_1280x720":
-			_dump_diagnostics(main, out_dir)
+			await _dump_diagnostics(main, out_dir)
 	print("SCREENSHOT_DONE")
 	get_tree().quit(0)
 

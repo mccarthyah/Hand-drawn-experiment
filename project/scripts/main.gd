@@ -29,8 +29,8 @@ const WALKERS := [
 const HERO_PIVOT := Vector3(0.0, 2.0, 1.5)
 const HERO_PITCH := -20.0
 const HERO_EXTENT := 60.0      # world width the valley view frames
-const PIP_EXTENT := 6.4        # world width the Pip & cat close-up frames
-const TOMAS_EXTENT := 5.0
+const PIP_EXTENT := 9.5        # world width the Pip & cat close-up frames
+const TOMAS_EXTENT := 8.5
 const GAP := 8.0
 
 var _walkers: Array = []
@@ -389,10 +389,10 @@ func _layout() -> void:
 	_hero_dist = clampf(_dist_for_extent(HERO_EXTENT, _cam_hero.fov, a0, 22.0), 14.0, 44.0)
 	_hero_dist_target = _hero_dist
 	var a1: float = rects[1].size.x / rects[1].size.y
-	_pip_dist = clampf(_dist_for_extent(PIP_EXTENT, _cam_pip.fov, a1, 5.0), 5.0, 16.0)
+	_pip_dist = clampf(_dist_for_extent(PIP_EXTENT, _cam_pip.fov, a1, 6.0), 8.0, 20.0)
 	if two_by_two:
 		var a3: float = rects[3].size.x / rects[3].size.y
-		_tomas_dist = clampf(_dist_for_extent(TOMAS_EXTENT, _cam_tomas.fov, a3, 6.0), 5.0, 16.0)
+		_tomas_dist = clampf(_dist_for_extent(TOMAS_EXTENT, _cam_tomas.fov, a3, 6.0), 8.0, 20.0)
 
 	_layout_ui(rects, w, h)
 
@@ -418,13 +418,15 @@ func _add_3d_view(rect: Rect2, cam: Camera3D, kind: String, badge_text: String) 
 	var cv := SubViewportContainer.new()
 	cv.stretch = true
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cv.position = rect.position
-	cv.size = rect.size
 	var layer := CanvasLayer.new()
 	layer.layer = 1
 	add_child(layer)
 	layer.add_child(cv)
 	cv.add_child(vp)
+	# Size the container *after* the viewport is attached: SubViewportContainer
+	# only pushes its size down to the SubViewport on a resize notification.
+	cv.position = rect.position
+	cv.size = rect.size
 
 	_views.append({ "kind": "3d", "kind_id": kind, "rect": rect, "layer": layer, "container": cv, "viewport": vp, "camera": cam })
 	_add_badge(rect, badge_text)
@@ -628,15 +630,15 @@ func _process(delta: float) -> void:
 		var cat: Node3D = _walkers[3]
 		var mid: Vector3 = (pip.position + cat.position) * 0.5
 		_pip_pivot = mid if _pip_pivot == Vector3.INF else _pip_pivot.lerp(mid, 1.0 - exp(-3.0 * delta))
-		_pip_rig.position = _pip_pivot + Vector3(0.0, 1.6, 0.0)
-		_pip_rig.rotation = Vector3(deg_to_rad(-8.0), deg_to_rad(14.0), 0.0)
+		_pip_rig.position = _pip_pivot + Vector3(0.0, 1.8, 0.0)
+		_pip_rig.rotation = Vector3(deg_to_rad(-22.0), deg_to_rad(12.0), 0.0)
 		_cam_pip.position = Vector3(0.0, 0.0, _pip_dist)
 
 		# Tomas' lane (only shown in the 2x2 layout)
 		var tomas: Node3D = _walkers[1]
 		_tomas_pivot = tomas.position if _tomas_pivot == Vector3.INF else _tomas_pivot.lerp(tomas.position, 1.0 - exp(-3.0 * delta))
-		_tomas_rig.position = _tomas_pivot + Vector3(0.0, 1.8, 0.0)
-		_tomas_rig.rotation = Vector3(deg_to_rad(-7.0), deg_to_rad(-16.0), 0.0)
+		_tomas_rig.position = _tomas_pivot + Vector3(0.0, 2.0, 0.0)
+		_tomas_rig.rotation = Vector3(deg_to_rad(-22.0), deg_to_rad(-14.0), 0.0)
 		_cam_tomas.position = Vector3(0.0, 0.0, _tomas_dist)
 
 	# walkers: step along the path, then face the hero camera
