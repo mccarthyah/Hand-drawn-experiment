@@ -83,7 +83,3 @@ ERROR: Error loading custom project font 'res://assets/fonts/Caveat-SemiBold.wof
 [  16% ] loading_editor_layout | Loading docks...
 [ DONE ] loading_editor_layout
 
-SCRIPT ERROR: Parse Error: Identifier "MOUSE_BUTTON_MASK_SHIFT" not declared in the current scope.
-   at: GDScript::reload (res://scripts/main.gd:994)
-ERROR: Failed to load script "res://scripts/main.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
