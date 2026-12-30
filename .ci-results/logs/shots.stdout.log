@@ -24,7 +24,7 @@ WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` 
          [1] _layout (res://scripts/main.gd:372)
          [2] _ready (res://scripts/main.gd:89)
          [3] _ready (res://scripts/screenshot.gd:32)
-         [4] _probe_renderer (res://scripts/screenshot.gd:108)
+         [4] _probe_renderer (res://scripts/screenshot.gd:142)
 WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
      at: _internal_set_size (scene/main/viewport.cpp:5680)
      GDScript backtrace (most recent call first):
@@ -32,7 +32,7 @@ WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` 
          [1] _layout (res://scripts/main.gd:374)
          [2] _ready (res://scripts/main.gd:89)
          [3] _ready (res://scripts/screenshot.gd:32)
-         [4] _probe_renderer (res://scripts/screenshot.gd:108)
+         [4] _probe_renderer (res://scripts/screenshot.gd:142)
 SCREENSHOT wide_1280x720 1280x720
 WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
      at: _internal_set_size (scene/main/viewport.cpp:5680)
@@ -69,6 +69,11 @@ WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` 
          [1] _layout (res://scripts/main.gd:379)
          [2] _on_resized (res://scripts/main.gd:333)
          [3] _ready (res://scripts/screenshot.gd:42)
+RAW_VP 0 size=(636, 636)
+SCRIPT ERROR: Left operand of 'is' is a previously freed instance.
+          at: _dump_diagnostics (res://scripts/screenshot.gd:67)
+          GDScript backtrace (most recent call first):
+              [0] _dump_diagnostics (res://scripts/screenshot.gd:67)
 SCREENSHOT square_900x900 900x900
 WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
      at: _internal_set_size (scene/main/viewport.cpp:5680)
