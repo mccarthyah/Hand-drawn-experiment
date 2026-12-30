@@ -319,20 +319,36 @@ func _make_camera(fov: float, near: float, far: float) -> Camera3D:
 func _place_closeup(rig: Node3D, cam: Camera3D, target: Vector3, dist: float, eye_height: float, look_height: float) -> void:
 	## Puts a close-up rig on the valley path at `target`, then backs the camera
 	## off `dist` metres along the path corridor, raised by `eye_height`, aimed at
-	## the walker. Both directions along the corridor are tried; whichever keeps
-	## the camera inside the walkable stretch of path wins.
+	## the walker. Both directions along the corridor are tried; whichever has
+	## more walkable path behind it wins.
 	var t0 := _nearest_path_t(target)
-	var along := 140.0 / float(maxi(PathUtils.POINTS.size() - 1, 1))
-	var back := dist / along
-	var t_fwd := clampf(t0 + back, PathUtils.T_MIN, PathUtils.T_MAX)
-	var t_bwd := clampf(t0 - back, PathUtils.T_MIN, PathUtils.T_MAX)
-	var best_t := t_fwd if absf(t_fwd - (t0 + back)) <= absf(t_bwd - (t0 - back)) else t_bwd
+	var fwd := _march_path(t0, 1.0, dist)
+	var bwd := _march_path(t0, -1.0, dist)
+	var best_t: float = fwd.x if fwd.y >= bwd.y else bwd.x
 	var p := PathUtils.at(best_t)
 	var eye := Vector3(p.x, eye_height, p.y)
 	var look := Vector3(target.x, look_height, target.z)
 	rig.position = eye
 	rig.look_at(look, Vector3.UP)
 	cam.position = Vector3.ZERO
+
+
+func _march_path(t0: float, dir: float, dist: float) -> Vector2:
+	## Walks along the path from t0 in `dir`, stopping after `dist` metres of arc.
+	## Returns (t reached, metres actually covered).
+	var t := t0
+	var acc := 0.0
+	var prev := PathUtils.at(t)
+	var step := 0.0015 * dir
+	while acc < dist:
+		var nt := t + step
+		if nt < PathUtils.T_MIN or nt > PathUtils.T_MAX:
+			break
+		var q := PathUtils.at(nt)
+		acc += Vector2(q.x - prev.x, q.y - prev.y).length()
+		prev = q
+		t = nt
+	return Vector2(t, acc)
 
 
 func _nearest_path_t(target: Vector3) -> float:
