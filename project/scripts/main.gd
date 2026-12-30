@@ -31,8 +31,6 @@ const HERO_PITCH := -20.0
 const HERO_EXTENT := 60.0      # world width the valley view frames
 const PIP_EXTENT := 5.2        # world width the Pip & cat close-up frames
 const TOMAS_EXTENT := 4.6
-const MAP_HALF := 43.0         # the map covers world x,z in [-43, 43]
-const MAP_SIZE := 86.0         # world width the top-down map camera renders
 const GAP := 8.0
 
 var _walkers: Array = []
@@ -47,7 +45,6 @@ var _tomas_rig := Node3D.new()
 var _cam_hero: Camera3D
 var _cam_pip: Camera3D
 var _cam_tomas: Camera3D
-var _cam_map: Camera3D
 var _hero_yaw := 0.0
 var _hero_yaw_target := 0.0
 var _hero_dist := 27.0
@@ -294,15 +291,6 @@ func _build_cameras() -> void:
 	_cam_pip = _make_camera(40.0, 0.3, 160.0)
 	_cam_tomas = _make_camera(40.0, 0.3, 160.0)
 
-	_cam_map = _make_camera(30.0, 0.1, 200.0)
-	_cam_map.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_cam_map.size = MAP_SIZE
-	_cam_map.position = Vector3(0.0, 100.0, 0.0)
-	_cam_map.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	# Sprites seen from straight above are edge-on thin lines, so the map area
-	# of the world is drawn only from the ground sheet (see _layout()).
-
-
 func _make_camera(fov: float, near: float, far: float) -> Camera3D:
 	var cam := Camera3D.new()
 	cam.fov = fov
@@ -319,17 +307,21 @@ func _dist_for_extent(extent: float, fov: float, aspect: float, min_vertical: fl
 
 
 func _get_viewport_for(kind: String, cam: Camera3D) -> SubViewport:
+	var vp: SubViewport
 	if _viewports.has(kind):
-		return _viewports[kind]
-	var vp := SubViewport.new()
-	vp.own_world_3d = false
-	vp.msaa_3d = Viewport.MSAA_2X
-	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	vp.gui_disable_input = true
-	vp.add_child(cam)
-	cam.current = true
-	get_tree().root.add_child(vp)
-	_viewports[kind] = vp
+		vp = _viewports[kind]
+		# detach from the previous (possibly queued-for-deletion) container
+		if vp.get_parent() != null:
+			vp.get_parent().remove_child(vp)
+	else:
+		vp = SubViewport.new()
+		vp.own_world_3d = false
+		vp.msaa_3d = Viewport.MSAA_2X
+		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		vp.gui_disable_input = true
+		vp.add_child(cam)
+		cam.current = true
+		_viewports[kind] = vp
 	return vp
 
 
@@ -417,17 +409,19 @@ func _add_3d_view(rect: Rect2, cam: Camera3D, badge_text: String) -> void:
 	var vp := _get_viewport_for(badge_text, cam)
 	vp.size = Vector2i(int(rect.size.x), int(rect.size.y))
 
+	# The layer has to be in the tree before a viewport can be parented into
+	# its container (Godot refuses to reparent into an off-tree container).
 	var cv := SubViewportContainer.new()
 	cv.stretch = true
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cv.position = rect.position
 	cv.size = rect.size
-	cv.add_child(vp)
-
 	var layer := CanvasLayer.new()
 	layer.layer = 1
-	layer.add_child(cv)
 	add_child(layer)
+	layer.add_child(cv)
+	cv.add_child(vp)
+	vp.size = Vector2i(int(rect.size.x), int(rect.size.y))
 
 	_views.append({ "kind": "3d", "kind_id": badge_text, "rect": rect, "layer": layer, "container": cv, "viewport": vp, "camera": cam })
 	_add_badge(rect, badge_text)
