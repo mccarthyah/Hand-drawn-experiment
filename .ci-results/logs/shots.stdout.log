@@ -17,68 +17,100 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 
 RENDER_PROBE center=(0.90, 0.20, 0.20) alpha=1.00
 RENDER_PROBE OK: 3D rendering works, depth test OK
-ERROR: Can't add child '@SubViewport@102' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:380)
-       [2] _ready (res://scripts/main.gd:92)
-       [3] _ready (res://scripts/screenshot.gd:32)
-       [4] _probe_renderer (res://scripts/screenshot.gd:108)
-ERROR: Can't add child '@SubViewport@109' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:382)
-       [2] _ready (res://scripts/main.gd:92)
-       [3] _ready (res://scripts/screenshot.gd:32)
-       [4] _probe_renderer (res://scripts/screenshot.gd:108)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:372)
+         [2] _ready (res://scripts/main.gd:89)
+         [3] _ready (res://scripts/screenshot.gd:32)
+         [4] _probe_renderer (res://scripts/screenshot.gd:108)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:374)
+         [2] _ready (res://scripts/main.gd:89)
+         [3] _ready (res://scripts/screenshot.gd:32)
+         [4] _probe_renderer (res://scripts/screenshot.gd:108)
 SCREENSHOT wide_1280x720 1280x720
-ERROR: Can't add child '@SubViewport@102' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:380)
-       [2] _on_resized (res://scripts/main.gd:341)
-       [3] _ready (res://scripts/screenshot.gd:42)
-ERROR: Can't add child '@SubViewport@109' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:382)
-       [2] _on_resized (res://scripts/main.gd:341)
-       [3] _ready (res://scripts/screenshot.gd:42)
-ERROR: Can't add child '@SubViewport@136' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:387)
-       [2] _on_resized (res://scripts/main.gd:341)
-       [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _clear_views (res://scripts/main.gd:405)
+         [1] _layout (res://scripts/main.gd:369)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _clear_views (res://scripts/main.gd:405)
+         [1] _layout (res://scripts/main.gd:369)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:372)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:374)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:379)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
 SCREENSHOT square_900x900 900x900
-ERROR: Can't add child '@SubViewport@102' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:380)
-       [2] _on_resized (res://scripts/main.gd:341)
-       [3] _ready (res://scripts/screenshot.gd:42)
-ERROR: Can't add child '@SubViewport@109' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:382)
-       [2] _on_resized (res://scripts/main.gd:341)
-       [3] _ready (res://scripts/screenshot.gd:42)
-ERROR: Can't add child '@SubViewport@136' to '', already has a parent 'root'.
-   at: add_child (scene/main/node.cpp:1717)
-   GDScript backtrace (most recent call first):
-       [0] _add_3d_view (res://scripts/main.gd:425)
-       [1] _layout (res://scripts/main.gd:387)
-       [2] _on_resized (res://scripts/main.gd:341)
-       [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _clear_views (res://scripts/main.gd:405)
+         [1] _layout (res://scripts/main.gd:369)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _clear_views (res://scripts/main.gd:405)
+         [1] _layout (res://scripts/main.gd:369)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _clear_views (res://scripts/main.gd:405)
+         [1] _layout (res://scripts/main.gd:369)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:372)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:374)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
+WARNING: Can't change the size of a `SubViewport` with a `SubViewportContainer` parent that has `stretch` enabled. Set `SubViewportContainer.stretch` to `false` to allow changing the size manually.
+     at: _internal_set_size (scene/main/viewport.cpp:5680)
+     GDScript backtrace (most recent call first):
+         [0] _add_3d_view (res://scripts/main.gd:424)
+         [1] _layout (res://scripts/main.gd:379)
+         [2] _on_resized (res://scripts/main.gd:333)
+         [3] _ready (res://scripts/screenshot.gd:42)
 SCREENSHOT narrow_540x960 540x960
 SCREENSHOT_DONE
-WARNING: 2 ObjectDB instances were leaked at exit (run with `--verbose` for details).
-   at: cleanup (core/object/object.cpp:2609)
-ERROR: 1 RID allocations of type 'N17RendererSceneCull6CameraE' were leaked at exit.
