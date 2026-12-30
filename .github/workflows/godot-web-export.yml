@@ -3,7 +3,11 @@ name: Godot 4.8 Web export
 on:
   push:
     branches: ["arena/b00d1f41-hand-drawn-experiment"]
+    paths-ignore: [".ci-results/**"]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 env:
   GODOT_VERSION: "4.8-stable"
@@ -11,6 +15,9 @@ env:
 
 jobs:
   export:
+    # The workflow commits its results to .ci-results/ on this branch; skip re-runs
+    # triggered by that commit.
+    if: "!contains(github.event.head_commit.message || '', '[ci-results]')"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -44,8 +51,7 @@ jobs:
           mkdir -p ci-logs
           godot --headless --path project --import --log-file "$PWD/ci-logs/import.log" 2>&1 | tee ci-logs/import.stdout.log || true
           echo "--- import log errors ---"
-          grep -nE "SCRIPT ERROR|Parse Error|ERROR:" ci-logs/import.log | head -40 || echo "no errors in import.log"
-          ls project/.godot/imported 2>/dev/null | head -5
+          grep -nE "SCRIPT ERROR|Parse Error|ERROR:" ci-logs/import.log | head -60 || echo "no errors in import.log"
 
       - name: Render screenshots with a real (software GL) renderer
         run: |
@@ -53,12 +59,12 @@ jobs:
           mkdir -p ci-logs shots_out
           export LIBGL_ALWAYS_SOFTWARE=1
           ls /usr/lib/x86_64-linux-gnu/dri/ 2>/dev/null | head -5 || true
-          timeout 300 xvfb-run -a -s "-screen 0 1920x1200x24" \
+          timeout 420 xvfb-run -a -s "-screen 0 1920x1200x24" \
             godot --path project res://screenshot.tscn -- "$PWD/shots_out" \
             --log-file "$PWD/ci-logs/shots.log" 2>&1 | tee ci-logs/shots.stdout.log || true
           echo "--- shots log ---"
-          tail -40 ci-logs/shots.stdout.log
-          ls -la shots_out shots_out/../probe 2>/dev/null || true
+          tail -60 ci-logs/shots.stdout.log
+          ls -la shots_out 2>/dev/null || true
 
       - name: Export Web build
         run: |
@@ -68,19 +74,39 @@ jobs:
           echo "--- export log tail ---"
           tail -30 ci-logs/export.stdout.log
           ls -la build/web
-          test -s build/web/index.html && echo "EXPORT_OK"
+          if [ -s build/web/index.html ] && [ -s build/web/index.pck ] && [ -s build/web/index.wasm ]; then echo "EXPORT_OK"; else echo "EXPORT_FAILED"; fi
 
-      - name: Pack outputs
+      - name: Pack outputs into .ci-results
         run: |
-          set -euo pipefail
-          mkdir -p dist
-          (cd build/web && zip -qr ../../dist/paper-valley-web.zip .) || true
-          (cd shots_out && zip -qr ../dist/screenshots.zip .) || true
-          cp ci-logs/*.log ci-logs/*.stdout.log dist/ 2>/dev/null || true
-          ls -la dist
+          set -uo pipefail
+          rm -rf .ci-results
+          mkdir -p .ci-results/screenshots .ci-results/logs
+          if [ -d build/web ] && [ -s build/web/index.html ]; then
+            (cd build/web && zip -qr ../.ci-results/paper-valley-web.zip .)
+          fi
+          cp shots_out/*.png .ci-results/screenshots/ 2>/dev/null || true
+          cp ci-logs/*.log ci-logs/*.stdout.log .ci-results/logs/ 2>/dev/null || true
+          ls -la .ci-results .ci-results/screenshots .ci-results/logs
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload workflow artifact for humans
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
           name: paper-valley-web-export
-          path: dist/
+          path: .ci-results/
           if-no-files-found: warn
+
+      - name: Commit results back to the branch
+        if: always()
+        run: |
+          set -uo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .ci-results
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+            exit 0
+          fi
+          git commit -q -m "[ci-results] Godot 4.8 web export + screenshots (${{ github.run_id }})"
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
