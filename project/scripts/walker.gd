@@ -31,7 +31,9 @@ func setup(tex: Texture2D, target_height: float, p_t: float, p_dir: float, p_spe
 	_sprite.centered = false
 	_sprite.offset = Vector2(-tex.get_size().x * 0.5, 0.0)
 	_sprite.pixel_size = target_height / maxf(tex.get_size().x, float(tex.get_size().y))
-	_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	# Fixed-Y billboard: the paper sheet faces whichever camera is rendering it,
+	# so every split-screen pane sees the character's drawn side, never an edge.
+	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	add_child(_sprite)
 
 	t = p_t
