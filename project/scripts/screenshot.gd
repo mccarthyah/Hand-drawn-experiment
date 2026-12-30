@@ -94,3 +94,71 @@ func _dump_diagnostics(main: Node, out_dir: String) -> void:
 				tex_size = mat.albedo_texture.get_size()
 			print("MESH %d pos=%s aabb=%s tex=%s shading=%d visible=%s" % [n, str(mi.global_position), str(mi.get_aabb()), str(tex_size), (mat.shading_mode if mat != null else -1), str(mi.visible)])
 			n += 1
+
+
+func _probe_renderer(out_dir: String) -> void:
+	## Renders two solid quads with MeshInstance3D and checks the pixels landed
+	## in the viewport. If this fails, 3D rendering does not work on the current
+	## display/rendering driver.
+	var probe := SubViewport.new()
+	probe.size = Vector2i(256, 256)
+	probe.own_world_3d = true
+	probe.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	add_child(probe)
+
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = 2.0
+	cam.position = Vector3(0.0, 0.0, 3.0)
+	probe.add_child(cam)
+	cam.current = true
+
+	var mi := MeshInstance3D.new()
+	mi.mesh = _solid_quad(1.4, 1.4)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat.albedo_color = Color(0.9, 0.2, 0.2)
+	mi.material_override = mat
+	probe.add_child(mi)
+
+	# second quad further away: if depth testing works, the red one wins
+	var mi2 := MeshInstance3D.new()
+	mi2.mesh = _solid_quad(1.0, 1.0)
+	var mat2 := StandardMaterial3D.new()
+	mat2.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat2.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mat2.albedo_color = Color(0.1, 0.8, 0.2)
+	mi2.material_override = mat2
+	mi2.position = Vector3(0.0, 0.0, -1.0)
+	probe.add_child(mi2)
+
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	var img := probe.get_texture().get_image()
+	if img == null:
+		print("RENDER_PROBE no image from SubViewport")
+		return
+	img.save_png(out_dir + "/probe.png")
+	var center := img.get_pixel(img.get_width() / 2, img.get_height() / 2)
+	print("RENDER_PROBE center=(%.2f, %.2f, %.2f) alpha=%.2f" % [center.r, center.g, center.b, center.a])
+	if center.r > 0.6 and center.g < 0.4:
+		print("RENDER_PROBE OK: 3D rendering works, depth test OK")
+	elif center.g > 0.6 and center.r < 0.4:
+		print("RENDER_PROBE depth order looks wrong (green quad in front)")
+	else:
+		print("RENDER_PROBE NOTOK: nothing rendered (got background)")
+
+
+func _solid_quad(w: float, h: float) -> ArrayMesh:
+	var v := PackedVector3Array([
+		Vector3(-w * 0.5, -h * 0.5, 0.0), Vector3(w * 0.5, -h * 0.5, 0.0), Vector3(w * 0.5, h * 0.5, 0.0),
+		Vector3(-w * 0.5, -h * 0.5, 0.0), Vector3(w * 0.5, h * 0.5, 0.0), Vector3(-w * 0.5, h * 0.5, 0.0),
+	])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = v
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
