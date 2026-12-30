@@ -10,6 +10,8 @@ var bob := 0.05         # vertical paper lift while walking (metres)
 var sway := 3.0         # tilt of the paper sheet while walking (degrees)
 var display_name := ""
 var cam_pos := Vector3(0.0, 10.0, 24.0)
+var sheet_offset := Vector3.ZERO   # alpha-bbox centre, relative to the path point
+var sheet_half_width := 1.0        # half the opaque width of the paper sheet (m)
 
 var _sprite: Sprite3D
 var _time := 0.0
@@ -36,6 +38,18 @@ func setup(tex: Texture2D, target_height: float, p_t: float, p_dir: float, p_spe
 	_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	add_child(_sprite)
 
+	# Opaque bounds of the drawing: the canvases have transparent margins, so the
+	# visual centre and width are cached once here for camera framing.
+	var img := tex.get_image()
+	if img != null:
+		var ab := img.get_used_rect()
+		var ts := Vector2(tex.get_size())
+		var ps := _sprite.pixel_size
+		var cx := (float(ab.position.x) + float(ab.size.x) * 0.5 - ts.x * 0.5) * ps
+		var cy := (ts.y - (float(ab.position.y) + float(ab.size.y) * 0.5)) * ps
+		sheet_offset = Vector3(cx, cy, 0.0)
+		sheet_half_width = float(ab.size.x) * 0.5 * ps
+
 	t = p_t
 	dir = p_dir
 	speed = p_speed
@@ -44,6 +58,12 @@ func setup(tex: Texture2D, target_height: float, p_t: float, p_dir: float, p_spe
 	sway = p_sway
 	_phase = fposmod(p_t * 41.3, 1.0)
 	_update_pose()
+
+
+func sheet_anchor() -> Vector3:
+	## Visual centre of the paper sheet in the parent's space (billboard: the
+	## sheet stays upright, so only the height of the centre matters).
+	return position + Vector3(0.0, sheet_offset.y, 0.0)
 
 
 func set_camera_position(p: Vector3) -> void:
