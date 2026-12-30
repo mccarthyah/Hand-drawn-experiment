@@ -47,20 +47,6 @@ Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
 [  82% ] savepack | Storing File: res://shaders/sky_paper.gdshader
 [  86% ] savepack | Storing File: res://.godot/imported/icon.png-487276ed1e3a0c39cad0279d744ee560.ctex
 [  86% ] savepack | Storing File: res://icon.png.import
-SCRIPT ERROR: Parse Error: Cannot infer the type of "pos" variable because the value doesn't have a set type.
-   at: GDScript::reload (res://scripts/main.gd:215)
-SCRIPT ERROR: Parse Error: Function "get_theme_default_font()" not found in base self.
-   at: GDScript::reload (res://scripts/main.gd:568)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "font" variable because the value doesn't have a set type.
-   at: GDScript::reload (res://scripts/main.gd:568)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "tw" variable because the value doesn't have a set type.
-   at: GDScript::reload (res://scripts/main.gd:573)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "sw" variable because the value doesn't have a set type.
-   at: GDScript::reload (res://scripts/main.gd:576)
-SCRIPT ERROR: Parse Error: Cannot infer the type of "pw" variable because the value doesn't have a set type.
-   at: GDScript::reload (res://scripts/main.gd:579)
-ERROR: Failed to load script "res://scripts/main.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
 [  90% ] savepack | Storing File: res://.godot/exported/133200997/export-3070c538c03ee49b7677ff960a3f5195-main.scn
 [  94% ] savepack | Storing File: res://.godot/exported/133200997/export-97c0eb79b503e17467f81f922d3ac25e-screenshot.scn
 [  94% ] savepack | Storing File: res://scripts/main.gd.remap
