@@ -30,10 +30,18 @@ func _process(_delta: float) -> void:
 	queue_redraw()
 
 
+func _map_square() -> Rect2:
+	## The square drawing area centred in this control (the pane can be wider
+	## than tall, or taller than wide).
+	var side: float = minf(size.x, size.y)
+	return Rect2((size - Vector2(side, side)) * 0.5, Vector2(side, side))
+
+
 func _w2m(world_x: float, world_z: float) -> Vector2:
+	var sq := _map_square()
 	var u := (world_x + MAP_HALF) / (MAP_HALF * 2.0)
 	var v := (world_z + MAP_HALF) / (MAP_HALF * 2.0)
-	return Vector2(u, v) * size
+	return sq.position + Vector2(u, v) * sq.size
 
 
 func _draw() -> void:
@@ -41,9 +49,8 @@ func _draw() -> void:
 	draw_rect(frame, PAPER, true)
 
 	# The ground sheet (the world is 80 wide, inside the 86 wide map view).
-	var side: float = minf(size.x, size.y)
-	var off := (size - Vector2(side, side)) * 0.5
-	var map_rect := Rect2(off, Vector2(side, side))
+	var map_rect := _map_square()
+	var side: float = map_rect.size.x
 	if ground_tex != null:
 		var inset := side * ((MAP_HALF - 40.0) / (MAP_HALF * 2.0))
 		draw_texture_rect(ground_tex, map_rect.grow(-inset), false)

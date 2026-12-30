@@ -61,9 +61,10 @@ func setup(tex: Texture2D, target_height: float, p_t: float, p_dir: float, p_spe
 
 
 func sheet_anchor() -> Vector3:
-	## Visual centre of the paper sheet in the parent's space (billboard: the
-	## sheet stays upright, so only the height of the centre matters).
-	return position + Vector3(0.0, sheet_offset.y, 0.0)
+	## Visual centre of the paper sheet in the parent's space. The walking bob
+	## is deliberately left out: it is animation, and feeding it to the camera
+	## made the close-up shots bounce at the gait frequency.
+	return Vector3(position.x, _paper_lift + sheet_offset.y, position.z)
 
 
 func set_camera_position(p: Vector3) -> void:
