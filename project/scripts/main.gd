@@ -29,8 +29,8 @@ const WALKERS := [
 const HERO_PIVOT := Vector3(0.0, 2.0, 1.5)
 const HERO_PITCH := -20.0
 const HERO_EXTENT := 60.0      # world width the valley view frames
-const PIP_EXTENT := 5.2        # world width the Pip & cat close-up frames
-const TOMAS_EXTENT := 4.6
+const PIP_EXTENT := 6.4        # world width the Pip & cat close-up frames
+const TOMAS_EXTENT := 5.0
 const GAP := 8.0
 
 var _walkers: Array = []
@@ -114,9 +114,9 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_color = PAPER
-	env.fog_depth_begin = 30.0
-	env.fog_depth_end = 74.0
-	env.fog_depth_curve = 1.3
+	env.fog_depth_begin = 40.0
+	env.fog_depth_end = 105.0
+	env.fog_depth_curve = 1.5
 	env.fog_sky_affect = 0.0
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -132,15 +132,15 @@ func _build_environment() -> void:
 	# Hand-drawn hills wrapped around the far edge of the valley.
 	_pano = MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
-	cyl.top_radius = 52.0
-	cyl.bottom_radius = 52.0
-	cyl.height = 17.0
+	cyl.top_radius = 48.0
+	cyl.bottom_radius = 48.0
+	cyl.height = 16.0
 	cyl.radial_segments = 72
 	cyl.rings = 1
 	cyl.cap_top = false
 	cyl.cap_bottom = false
 	_pano.mesh = cyl
-	_pano.position = Vector3(0.0, 7.0, 0.0)
+	_pano.position = Vector3(0.0, 6.5, 0.0)
 	var pano_mat := StandardMaterial3D.new()
 	pano_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	pano_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -169,7 +169,7 @@ func _build_environment() -> void:
 	# stack of paper instead of ending on a hard edge.
 	var under := MeshInstance3D.new()
 	var under_plane := PlaneMesh.new()
-	under_plane.size = Vector2(WORLD_SIZE + 8.0, WORLD_SIZE + 8.0)
+	under_plane.size = Vector2(WORLD_SIZE + 6.0, WORLD_SIZE + 6.0)
 	under.mesh = under_plane
 	var umat := StandardMaterial3D.new()
 	umat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -283,13 +283,30 @@ func _build_walkers() -> void:
 # =============================================================================
 
 func _build_cameras() -> void:
-	add_child(_hero_rig)
-	add_child(_pip_rig)
-	add_child(_tomas_rig)
-
+	# Each 3D pane has its own SubViewport, with a camera rig living inside it.
+	# The rigs are never reparented afterwards (Godot cannot reparent into an
+	# off-tree container, and detaching a camera from its rig would lose the
+	# rig transform).
 	_cam_hero = _make_camera(46.0, 0.5, 240.0)
+	_attach_rig_to_viewport("hero", _hero_rig, _cam_hero)
 	_cam_pip = _make_camera(40.0, 0.3, 160.0)
+	_attach_rig_to_viewport("pip", _pip_rig, _cam_pip)
 	_cam_tomas = _make_camera(40.0, 0.3, 160.0)
+	_attach_rig_to_viewport("tomas", _tomas_rig, _cam_tomas)
+
+
+func _attach_rig_to_viewport(kind: String, rig: Node3D, cam: Camera3D) -> void:
+	var vp := SubViewport.new()
+	vp.own_world_3d = false
+	vp.msaa_3d = Viewport.MSAA_2X
+	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	vp.gui_disable_input = true
+	vp.size = Vector2i(640, 360)
+	rig.add_child(cam)
+	vp.add_child(rig)
+	get_tree().root.add_child(vp)
+	cam.current = true
+	_viewports[kind] = vp
 
 func _make_camera(fov: float, near: float, far: float) -> Camera3D:
 	var cam := Camera3D.new()
@@ -306,23 +323,11 @@ func _dist_for_extent(extent: float, fov: float, aspect: float, min_vertical: fl
 	return maxf(d_h, d_v)
 
 
-func _get_viewport_for(kind: String, cam: Camera3D) -> SubViewport:
-	var vp: SubViewport
-	if _viewports.has(kind):
-		vp = _viewports[kind]
-		# detach from the previous (possibly queued-for-deletion) container
-		if vp.get_parent() != null:
-			vp.get_parent().remove_child(vp)
-	else:
-		vp = SubViewport.new()
-		vp.own_world_3d = false
-		vp.msaa_3d = Viewport.MSAA_2X
-		vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		vp.gui_disable_input = true
-		vp.add_child(cam)
-		cam.current = true
-		_viewports[kind] = vp
-	return vp
+func _detach_viewport(vp: SubViewport) -> void:
+	## Take a cached SubViewport out of its (soon to be freed) container.
+	var parent := vp.get_parent()
+	if parent != null:
+		parent.remove_child(vp)
 
 
 # =============================================================================
@@ -369,48 +374,47 @@ func _layout() -> void:
 	_clear_views()
 
 	# 1) THE VALLEY — the main 3D view
-	_add_3d_view(rects[0], _cam_hero, "The Valley")
+	_add_3d_view(rects[0], _cam_hero, "hero", "The Valley")
 	# 2) PIP & THE CAT — close-up that follows them
-	_add_3d_view(rects[1], _cam_pip, "Pip & the cat")
+	_add_3d_view(rects[1], _cam_pip, "pip", "Pip & the cat")
 	# 3) THE MAP — the path drawn on the paper ground (pure 2D)
 	_add_map_view(rects[2], "The Map")
 	if two_by_two:
 		# 4) TOMAS' LANE — a second close-up, only in the 2x2 layout
-		_add_3d_view(rects[3], _cam_tomas, "Tomas' lane")
+		_add_3d_view(rects[3], _cam_tomas, "tomas", "Tomas' lane")
 
-	# camera framing for this layout's aspect ratios
+	# camera framing for this layout's aspect ratios. The orbit camera is kept
+	# inside the ring of drawn hills (radius 48) so it never leaves the world.
 	var a0: float = rects[0].size.x / rects[0].size.y
-	_hero_dist = _dist_for_extent(HERO_EXTENT, _cam_hero.fov, a0, 24.0)
+	_hero_dist = clampf(_dist_for_extent(HERO_EXTENT, _cam_hero.fov, a0, 22.0), 14.0, 44.0)
 	_hero_dist_target = _hero_dist
 	var a1: float = rects[1].size.x / rects[1].size.y
-	_pip_dist = _dist_for_extent(PIP_EXTENT, _cam_pip.fov, a1, 5.0)
+	_pip_dist = clampf(_dist_for_extent(PIP_EXTENT, _cam_pip.fov, a1, 5.0), 5.0, 16.0)
 	if two_by_two:
 		var a3: float = rects[3].size.x / rects[3].size.y
-		_tomas_dist = _dist_for_extent(TOMAS_EXTENT, _cam_tomas.fov, a3, 6.0)
+		_tomas_dist = clampf(_dist_for_extent(TOMAS_EXTENT, _cam_tomas.fov, a3, 6.0), 5.0, 16.0)
 
 	_layout_ui(rects, w, h)
 
 
 func _clear_views() -> void:
 	for v in _views:
+		if v["viewport"] != null:
+			_detach_viewport(v["viewport"])
 		(v["layer"] as CanvasLayer).queue_free()
-		if v["container"] is SubViewportContainer:
-			(v["container"] as SubViewportContainer).queue_free()
 	_views.clear()
 	for b in _badges:
 		(b["layer"] as CanvasLayer).queue_free()
 	_badges.clear()
 	_map_module = null
-	for kind in _viewports.keys():
-		(_viewports[kind] as SubViewport).size = Vector2i(64, 64)
 
 
-func _add_3d_view(rect: Rect2, cam: Camera3D, badge_text: String) -> void:
-	var vp := _get_viewport_for(badge_text, cam)
-	vp.size = Vector2i(int(rect.size.x), int(rect.size.y))
+func _add_3d_view(rect: Rect2, cam: Camera3D, kind: String, badge_text: String) -> void:
+	var vp: SubViewport = _viewports[kind]
+	_detach_viewport(vp)
 
-	# The layer has to be in the tree before a viewport can be parented into
-	# its container (Godot refuses to reparent into an off-tree container).
+	# The layer has to be in the tree before the container/SubViewport chain
+	# is assembled; a stretched container takes its viewport's size from its own.
 	var cv := SubViewportContainer.new()
 	cv.stretch = true
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -421,9 +425,8 @@ func _add_3d_view(rect: Rect2, cam: Camera3D, badge_text: String) -> void:
 	add_child(layer)
 	layer.add_child(cv)
 	cv.add_child(vp)
-	vp.size = Vector2i(int(rect.size.x), int(rect.size.y))
 
-	_views.append({ "kind": "3d", "kind_id": badge_text, "rect": rect, "layer": layer, "container": cv, "viewport": vp, "camera": cam })
+	_views.append({ "kind": "3d", "kind_id": kind, "rect": rect, "layer": layer, "container": cv, "viewport": vp, "camera": cam })
 	_add_badge(rect, badge_text)
 
 

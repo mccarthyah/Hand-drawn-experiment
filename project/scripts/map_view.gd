@@ -83,8 +83,8 @@ func _draw() -> void:
 			draw_string_outline(font, tag_pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 4, Color(PAPER_LIGHT, 0.92))
 			draw_string(font, tag_pos, tag, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, INK)
 
-	# north arrow, sketched in the corner
-	var nc := frame.position + Vector2(size.x - side * 0.075, side * 0.10)
+	# north arrow, sketched in the corner of the map square
+	var nc := map_rect.position + Vector2(map_rect.size.x - side * 0.075, side * 0.10)
 	var nl := side * 0.055
 	draw_line(nc + Vector2(0.0, nl * 0.5), nc + Vector2(0.0, -nl * 0.5), INK_SOFT, 2.0, true)
 	draw_polyline(PackedVector2Array([
