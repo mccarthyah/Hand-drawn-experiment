@@ -33,6 +33,7 @@ const GUN_TIP_PX := Vector2(12.0, 132.0)   # the barrel's tip in fp_gun.png
 
 # --- paintballs --------------------------------------------------------------
 const EYE_H := 1.55
+const EYE_CROUCH := 0.98
 const EYE_DUCK := 0.15        # duckboards sit a touch proud of the paper
 const BALL_SPEED := 36.0
 const BALL_GRAVITY := 4.5
@@ -245,6 +246,7 @@ var _pressed_pos := Vector2.ZERO
 var _pressed_ms := 0
 var _mouse_down := false
 var _view_mode := 0             # 0 first person, 1 over the shoulder
+var _crouch := false
 
 # camera + view
 var _cam_hero: Camera3D
@@ -349,7 +351,9 @@ func _build_environment() -> void:
 	_subvp.add_child(sun)
 
 
-func _make_paper_sprite(tex: Texture2D, world_height: float, pos: Vector3, billboard: bool) -> Node3D:
+func _make_paper_sprite(tex: Texture2D, long_side: float, pos: Vector3, billboard: bool) -> Node3D:
+	## `long_side` is the world size of the texture's longer edge (for a
+	## portrait drawing that is its height, for a landscape one its width).
 	var root := Node3D.new()
 	root.position = pos
 	var sp := Sprite3D.new()
@@ -361,7 +365,7 @@ func _make_paper_sprite(tex: Texture2D, world_height: float, pos: Vector3, billb
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sp.centered = false
 	sp.offset = Vector2(-tex.get_size().x * 0.5, 0.0)
-	sp.pixel_size = world_height / maxf(tex.get_size().x, float(tex.get_size().y))
+	sp.pixel_size = long_side / maxf(tex.get_size().x, float(tex.get_size().y))
 	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if billboard else BaseMaterial3D.BILLBOARD_DISABLED
 	root.add_child(sp)
 	root.set_meta("sprite", sp)
@@ -441,7 +445,9 @@ func _build_world() -> void:
 		_add_wall(w[0], w[1], w[2], w[3])
 	# dugout bunkers
 	for b in BUNKERS:
-		var bk := _make_paper_sprite(_tex("prop_bunker"), b[2], Vector3(b[0], 0.0, b[1]), false)
+		var bk_tex := _tex("prop_bunker")
+		var bk_w: float = float(b[2]) * float(bk_tex.get_size().x) / float(bk_tex.get_size().y)
+		var bk := _make_paper_sprite(bk_tex, bk_w, Vector3(b[0], 0.0, b[1]), false)
 		_world_holder.add_child(bk)
 		_blockers.append([b[0] - BUNKER_HALF_W, b[1] - 0.30, b[0] + BUNKER_HALF_W, b[1] + 0.45])
 	# trees (near ones block a little, the far ring does not), bushes, crates
@@ -468,7 +474,8 @@ func _build_world() -> void:
 func _add_wall(x0: float, x1: float, z: float, h: float) -> void:
 	# sandbags.png is 511x232: at height h one tile is h * 511/232 = 2.20 * h wide.
 	# Overlap the tiles and spread them so the row covers [x0, x1] exactly.
-	var w := h * 2.20
+	var bag_tex := _tex("prop_sandbags")
+	var w := h * float(bag_tex.get_size().x) / float(bag_tex.get_size().y)
 	var span := x1 - x0
 	var n := 1
 	if span > w:
@@ -478,7 +485,7 @@ func _add_wall(x0: float, x1: float, z: float, h: float) -> void:
 		spacing = (span - w) / float(n - 1)
 	for i in n:
 		var x := x0 + w * 0.5 + spacing * float(i)
-		_world_holder.add_child(_make_paper_sprite(_tex("prop_sandbags"), h,
+		_world_holder.add_child(_make_paper_sprite(bag_tex, w,
 			Vector3(x, 0.0, z + fposmod(x * 0.37, 0.14) - 0.07), false))
 	_blockers.append([x0, z - WALL_HALF_T, x1, z + WALL_HALF_T])
 
@@ -489,12 +496,13 @@ func _add_wire(x0: float, z0: float, x1: float, z1: float) -> void:
 	var len := a.distance_to(b)
 	var ang := atan2(b.y - a.y, b.x - a.x)
 	# barbed_wire.png is 512x182: at height 0.95 one drawn panel is 2.67 m wide
-	var panel_w := 0.95 * 512.0 / 182.0
+	var wire_tex := _tex("prop_barbed_wire")
+	var panel_w := 0.95 * float(wire_tex.get_size().x) / float(wire_tex.get_size().y)
 	var n := int(maxf(1.0, round(len / (panel_w * 0.92))))
 	for i in n:
 		var u := (float(i) + 0.5) / float(n)
 		var p := a.lerp(b, u)
-		var panel := _make_paper_sprite(_tex("prop_barbed_wire"), 0.95, Vector3(p.x, 0.0, p.y), false)
+		var panel := _make_paper_sprite(wire_tex, panel_w, Vector3(p.x, 0.0, p.y), false)
 		panel.rotation.y = -ang
 		_world_holder.add_child(panel)
 	# the wire line blocks walking
@@ -755,7 +763,7 @@ func _build_ui() -> void:
 	if _touch_ui:
 		_hint_lb.text = "drag: look  ·  tap: paint!  ·  arrows: walk  ·  R: reset"
 	else:
-		_hint_lb.text = "drag / mouse: look  ·  tap / click: paint!  ·  WASD / arrows: walk  ·  SPACE: fire  ·  Tab: colour  ·  V: view  ·  R: reset"
+		_hint_lb.text = "drag / mouse: look  ·  tap / click: paint!  ·  WASD / arrows: walk  ·  C: crouch  ·  SPACE: fire  ·  Tab: colour  ·  V: view  ·  R: reset"
 	_refresh_hud()
 
 
@@ -968,6 +976,9 @@ func _input(event: InputEvent) -> void:
 					_cycle_paint()
 				KEY_V:
 					_toggle_view()
+				KEY_C:
+					_crouch = not _crouch
+					_toast("crouched behind the sandbags" if _crouch else "up again")
 				KEY_SPACE:
 					_fire_at_crosshair()
 				KEY_1:
@@ -1095,7 +1106,8 @@ func _update_movement(delta: float) -> void:
 	var dip_want := (0.5 + 0.5 * sin(_step_phase * TAU)) * 0.03 * clampf(speed / WALK_SPEED, 0.0, 1.0)
 	_step_dip = lerpf(_step_dip, dip_want, 1.0 - exp(-14.0 * delta))
 
-	var eye_target := EYE_H + (EYE_DUCK if _on_duck() else 0.0) - _step_dip
+	var eye_base := EYE_CROUCH if _crouch else EYE_H
+	var eye_target := eye_base + (EYE_DUCK if _on_duck() else 0.0) - _step_dip
 	_eye_y = lerpf(_eye_y, eye_target, 1.0 - exp(-10.0 * delta))
 
 
@@ -1138,7 +1150,7 @@ func _update_camera(delta: float) -> void:
 		_walk_pos = _debug_pos
 		_debug_pos = Vector2(NAN, NAN)
 		_step_dip = 0.0
-		_eye_y = EYE_H + (EYE_DUCK if _on_duck() else 0.0)
+		_eye_y = (EYE_CROUCH if _crouch else EYE_H) + (EYE_DUCK if _on_duck() else 0.0)
 
 	# smooth but quick: yaw keeps its shortest way round
 	var ka := 1.0 - exp(-24.0 * delta)
