@@ -1209,14 +1209,13 @@ func _update_gun(delta: float) -> void:
 		var half_h := tan(deg_to_rad(_cam_hero.fov * 0.5)) * GUN_Z
 		var half_w := half_h * _aspect()
 		# card height 0.72 * half_h in landscape; in portrait fit it to the width
-		var pix := minf(0.72 * half_h / GUN_TEX_H, 0.62 * half_w / GUN_TEX_W)
+		var pix := minf(0.72 * half_h / GUN_TEX_H, 0.80 * half_w / GUN_TEX_W)
 		_gun_pix = pix
 		_gun_sprite.pixel_size = pix
 		var card_w := GUN_TEX_W * pix
-		var card_h := GUN_TEX_H * pix
-		# right edge at 0.975 half-width, bottom edge below the screen edge so
-		# the hand runs off the corner of the view
-		var base := Vector3(half_w * 0.975 - card_w, -half_h * 1.16 + card_h, -GUN_Z)
+		# anchor the paper card's bottom-right corner to the bottom-right of the
+		# frame, a little past the edge, so the sleeve runs out of the view
+		var base := Vector3(half_w * 0.985 - card_w, -half_h * 1.04, -GUN_Z)
 		var sway_x := 0.012 * sin(_step_phase * TAU) * _gun_pix / 0.0022
 		var sway_y := 0.009 * absf(sin(_step_phase * TAU + 0.7)) * _gun_pix / 0.0022
 		_gun_root.position = base + Vector3(sway_x, sway_y - 0.03 * _recoil, 0.09 * _recoil)

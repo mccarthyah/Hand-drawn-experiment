@@ -56,7 +56,7 @@ func _ready() -> void:
 	await _shot(out_dir, "wide_trench")
 
 	# standing in the trench on the firing step, looking over the parapet at the cans
-	_look_at(main, Vector3(5.0, 1.0, -3.5), Vector2(-6.0, 13.2))
+	_look_at(main, Vector3(5.0, 1.0, -3.5), Vector2(-7.0, 11.9))
 	await _wait(1.4)
 	await _shot(out_dir, "wide_cans")
 
