@@ -695,7 +695,7 @@ func _world_trace(a: Vector3, b: Vector3) -> Dictionary:
 			best = {"kind": "target", "target": t, "pos": hit["pos"]}
 	var seg := b - a
 	for wl in _walls:
-		var fw := _wall_hit(wl, a, seg)
+		var fw: float = _wall_hit(wl, a, seg)
 		if fw >= 0.0 and fw < best_frac:
 			best_frac = fw
 			best = {"kind": "wall", "pos": a + seg * fw}
@@ -1085,9 +1085,9 @@ func _draw_hud() -> void:
 		_hud.draw_circle(base, STICK_RADIUS, Color(PAPER_LIGHT, 0.22))
 		_hud.draw_arc(base, STICK_RADIUS, 0.0, TAU, 40, Color(INK, 0.30), 1.5)
 		# little arrows so it reads as a walk stick
-		for dv in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
-			var p0 := base + dv * (STICK_RADIUS - 4.0)
-			var side := Vector2(-dv.y, dv.x)
+		for dv: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+			var p0: Vector2 = base + dv * (STICK_RADIUS - 4.0)
+			var side: Vector2 = Vector2(-dv.y, dv.x)
 			_hud.draw_line(p0, p0 - dv * 9.0 + side * 6.0, Color(INK, 0.5), 2.5, true)
 			_hud.draw_line(p0, p0 - dv * 9.0 - side * 6.0, Color(INK, 0.5), 2.5, true)
 		var knob := base + _stick_vec * STICK_RADIUS
