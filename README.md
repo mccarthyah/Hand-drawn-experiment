@@ -35,16 +35,26 @@ sky is paper with a drawn ridge panorama wrapped round the field.
   with `V`.
 - **Cover status** — the HUD reads IN COVER / IN THE OPEN (or HIDDEN IN THE
   DUGOUT) as you move.
+- **Touch controls** — a virtual stick bottom-left and FIRE / CROUCH / PAINT /
+  VIEW buttons bottom-right (the game reads real touch events itself, and
+  ignores the mouse events the engine emulates from them so buttons and the
+  game don't double-handle a press).
+- **Visible paint** — every shot leaves a dotted trail and a flash at the
+  muzzle; paintballs splat on the ground, on the targets, and on the sandbag
+  parapet and dugouts in front of you.
 
 ## Controls
 
-- **Walk**: WASD or arrow keys (along the trench, out over the duckboards
-  through the gap in the parapet).
+- **Walk**: WASD or arrow keys, or the **on-screen stick** (bottom-left).
 - **Look**: drag (touch) or drag with the mouse.
 - **Fire**: tap / click where you want the paintball to land, or SPACE at the
-  crosshair.
-- **C**: crouch (hide in a dugout). **Tab / 1–5**: paint colour. **V**:
-  first-person / over-the-shoulder. **R**: back to the parapet.
+  crosshair. On touch screens: the **FIRE** button toggles automatic fire at
+  the crosshair.
+- **C / CROUCH**: crouch (hide in a dugout). **Tab / PAINT**: paint colour.
+  **V / VIEW**: first-person / over-the-shoulder. **R**: back to the parapet.
+- **Top-right**: the **build stamp** (`v1.1.0-<commit>`) and a **⟳ RELOAD**
+  button, which reloads the page with a cache-busting query so a stale
+  downloaded build is replaced by the freshly deployed one.
 
 ## What's in the box
 

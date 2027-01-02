@@ -53,6 +53,12 @@ jobs:
           "$HOME/.local/bin/godot" --version
           ls "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}/" | head -30
 
+      - name: Stamp the build with the commit
+        run: |
+          echo "stamping ${GITHUB_SHA:0:7}"
+          sed -i -E "s|^config/version=.*|config/version=\"1.1.0-${GITHUB_SHA:0:7}\"|" project/project.godot
+          grep -n "^config/version" project/project.godot
+
       - name: Import project (headless)
         run: |
           set +e

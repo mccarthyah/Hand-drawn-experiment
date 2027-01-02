@@ -12,3 +12,6 @@ ci-logs/
 # Python bytecode from tools/
 __pycache__/
 *.pyc
+
+# Build stamp written locally / by CI before an export
+project/BUILD

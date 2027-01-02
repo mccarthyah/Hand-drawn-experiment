@@ -50,6 +50,15 @@ func _ready() -> void:
 	await _shot(out_dir, "wide_firing")
 	await _dump_diagnostics(main, out_dir)
 
+	# tapping the scene fires at that spot (the touch path)
+	if main.has_method("_debug_tap"):
+		_look_at(main, Vector3(-3.0, 0.6, -9.0))
+		await _wait(0.3)
+		_tap_at(main, 0.36, 0.66)
+		_tap_at(main, 0.52, 0.70)
+	await _wait(3.0)
+	await _shot(out_dir, "wide_tap")
+
 	# down the trench: the rear parapet, crates and the left dugout
 	_look_at(main, Vector3(-17.2, 1.3, 10.4))
 	await _wait(1.4)
@@ -76,8 +85,31 @@ func _ready() -> void:
 		await get_tree().process_frame
 		await _wait(1.3)
 		await _shot(out_dir, shot[0])
+		if shot[0] == "narrow_540x960":
+			# the on-screen stick walks the player (touch path)
+			if main.has_method("_debug_stick"):
+				main.call("_debug_stick", Vector2(1.0, 0.0))
+				await _wait(2.2)
+				main.call("_debug_stick", Vector2.ZERO)
+				print("STATE after stick walk: _walk_pos = %s" % str(main.get("_walk_pos")))
+				await _shot(out_dir, "narrow_walk")
+			# ...and a tap paints the field
+			if main.has_method("_debug_tap"):
+				_tap_at(main, 0.5, 0.55)
+				await _wait(2.6)
+				print("STATE after tap: _shots = %s _hits = %s" % [str(main.get("_shots")), str(main.get("_hits"))])
+				await _shot(out_dir, "narrow_tap")
 	print("SCREENSHOT_DONE")
 	get_tree().quit(0)
+
+
+func _tap_at(main: Node, fx: float, fy: float) -> void:
+	## Taps the scene at a fraction of the canvas (the touch fire path).
+	var root: Variant = main.get("_ui_root")
+	var sz := Vector2(1280.0, 720.0)
+	if root is Control:
+		sz = (root as Control).size
+	main.call("_debug_tap", Vector2(sz.x * fx, sz.y * fy))
 
 
 func _look_at(main: Node, target: Vector3, from: Vector2 = Vector2(NAN, NAN)) -> void:
@@ -128,7 +160,9 @@ func _dump_diagnostics(main: Node, out_dir: String) -> void:
 	var cam: Camera3D = main.get("_cam_hero")
 	if cam != null and is_instance_valid(cam):
 		print("HERO_CAM pos=%s rot=%s fov=%.1f current=%s" % [str(cam.global_position), str(cam.global_rotation_degrees), cam.fov, str(cam.current)])
-	for key in ["_score", "_shots", "_hits", "_paint_idx", "_view_mode", "_walk_pos"]:
+	if main.has_method("_build_version"):
+		print("BUILD %s" % str(main.call("_build_version")))
+	for key in ["_score", "_shots", "_hits", "_paint_idx", "_view_mode", "_walk_pos", "_stick_vec"]:
 		print("STATE %s = %s" % [key, str(main.get(key))])
 	var tg: Variant = main.get("_targets")
 	if tg is Array:

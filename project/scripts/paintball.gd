@@ -47,6 +47,12 @@ const WALK_SPEED := 4.4
 const WALK_LIMIT := 36.0
 const WALK_RADIUS := 0.36
 
+const TOUCH_UI := true         # on-screen stick + buttons (to try it on desktop set this true)
+const STICK_RADIUS := 62.0
+const STICK_MARGIN := 96.0     # px from the left edge to the stick's centre
+# [label, action] — sized/placed in _place_touch_buttons()
+const TOUCH_BUTTONS := [["FIRE", "fire"], ["CROUCH", "crouch"], ["PAINT", "paint"], ["VIEW", "view"]]
+
 const PAINTS := [
 	["RED", Color("c8372d")],
 	["BLUE", Color("2f5d9e")],
@@ -211,6 +217,7 @@ var _tex_cache := {}
 var _splat_tex: Array = []
 var _targets: Array = []
 var _blockers: Array = []       # [x0, z0, x1, z1]
+var _walls: Array = []          # [x0, z0, x1, z1, height] — cards paintballs splat on
 var _clouds: Array = []
 var _splats: Array = []
 var _balls: Array = []
@@ -247,14 +254,23 @@ var _streak := 0
 var _found := {}
 
 # input
-var _touches := {}
-var _drag_moved := 0.0
-var _pressed_pos := Vector2.ZERO
-var _pressed_ms := 0
-var _mouse_down := false
 var _view_mode := 0             # 0 first person, 1 over the shoulder
 var _crouch := false
 var _in_dugout := false
+var _auto_fire := false         # touch FIRE button: paintball gun fires (and auto-repeats)
+
+# touch controls
+var _drag_id := -2              # pointer steering the view (-2 = none, -1 = mouse, >= 0 = touch)
+var _drag_accum := 0.0          # how far that pointer moved (a small release = a tap = fire)
+var _press_pos := Vector2.ZERO
+var _press_ms := 0
+var _stick_id := -2             # pointer holding the on-screen stick
+var _stick_base := Vector2(96.0, 500.0)
+var _stick_vec := Vector2.ZERO  # -1..1: x = strafe right, y (up) = walk forward
+var _ui_buttons := {}           # action -> Button
+var _ui_btn_layer: CanvasLayer
+var _ui_btn_root: Control
+var _reload_btn: Button
 
 # camera + view
 var _cam_hero: Camera3D
@@ -276,6 +292,7 @@ var _cover_lb: Label
 var _hint_lb: Label
 var _title_lb: Label
 var _toast_lb: Label
+var _build_lb: Label
 var _touch_ui := false
 var _toast_t := 0.0
 var _hint_t := 6.0
@@ -304,6 +321,9 @@ var _debug_fire_interval := 0.5
 
 func _ready() -> void:
 	_rng.seed = 1918
+	# Touches arrive as real touch events (and, with the engine's default
+	# emulation, as mouse events too — those drive the on-screen buttons via
+	# the GUI, while the game's look/fire code skips them: see _input()).
 	for n in ["splat_a", "splat_b", "splat_c", "splat_dot"]:
 		_splat_tex.append(load("res://assets/sprites/%s.png" % n))
 	_build_camera()
@@ -318,12 +338,35 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_resized)
 	_sync_viewport()
 	_layout_ui()
+	if OS.get_meta("trench_paint_reload", false):
+		OS.set_meta("trench_paint_reload", false)
+		_toast("reloaded · build " + _build_version())
 
 
 func _tex(tex_name: String) -> Texture2D:
 	if not _tex_cache.has(tex_name):
 		_tex_cache[tex_name] = load("res://assets/sprites/%s.png" % tex_name)
 	return _tex_cache[tex_name]
+
+
+func _build_version() -> String:
+	## Short build stamp: game version + the commit it was exported from.
+	var v := str(ProjectSettings.get_setting("application/config/version", "0"))
+	var stamp := "v%s" % v
+	if FileAccess.file_exists("res://BUILD"):
+		stamp += " · " + FileAccess.get_file_as_string("res://BUILD").strip_edges().left(7)
+	return stamp
+
+
+func _force_reload() -> void:
+	## Reload the page (also busts the HTTP cache), so a stale downloaded build
+	## is replaced by the freshly deployed one.
+	var stamp := str(roundi(Time.get_unix_time_from_system()))
+	OS.set_meta("trench_paint_reload", true)
+	if OS.has_feature("web"):
+		JavaScriptBridge.eval("location.replace(location.pathname + '?v=%s');" % stamp)
+	else:
+		get_tree().reload_current_scene()
 
 
 func _build_environment() -> void:
@@ -458,6 +501,7 @@ func _build_world() -> void:
 		var bk := _make_paper_sprite(bk_tex, bk_w, Vector3(b[0], 0.0, b[1]), false)
 		_world_holder.add_child(bk)
 		_blockers.append([b[0] - BUNKER_HALF_W, b[1] - 0.30, b[0] + BUNKER_HALF_W, b[1] + 0.45])
+		_walls.append([b[0] - BUNKER_HALF_W, b[1] - 0.10, b[0] + BUNKER_HALF_W, b[1] + 0.10, float(b[2]) * 0.8])
 	# trees (near ones block a little, the far ring does not), bushes, crates
 	for t in TREES:
 		_world_holder.add_child(_make_paper_sprite(_tex(t[0]), t[1], Vector3(t[2], 0.0, t[3]), true))
@@ -500,6 +544,8 @@ func _add_wall(x0: float, x1: float, z: float, h: float) -> void:
 	# sandbag paper cards are never seen nose-to-paper
 	var depth := PARAPET_BERM if absf(z - TRENCH_FRONT_Z) < 0.05 else WALL_HALF_T
 	_blockers.append([x0, z - WALL_HALF_T, x1, z + depth])
+	# paintballs splat against the drawn bags: a wall card as wide as the row
+	_walls.append([x0, z - 0.12, x1, z + 0.12, h * 0.85])
 
 
 func _add_wire(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -630,25 +676,69 @@ func _hit_target(t: Dictionary, a: Vector3, b: Vector3) -> Dictionary:
 
 
 func _raycast_world(origin: Vector3, dir: Vector3) -> Dictionary:
-	## First thing a ray meets: a target face or the ground plane.
+	## First thing a ray meets: a target face, a wall, or the ground plane.
+	return _world_trace(origin, origin + dir * MAX_RANGE)
+
+
+func _world_trace(a: Vector3, b: Vector3) -> Dictionary:
+	## First thing the segment a->b meets: a target face, the sandbag
+	## parapet / dugout / wall cards, or the ground sheet.
 	var best := {}
-	var best_t := MAX_RANGE
+	var best_frac := 2.0
 	for t in _targets:
-		if t["toppled"]:
-			continue
-		var hit := _hit_target(t, origin, origin + dir * MAX_RANGE)
+		var hit := _hit_target(t, a, b)
 		if hit.is_empty():
 			continue
-		var th: float = float(hit["frac"]) * MAX_RANGE
-		if th > 0.4 and th < best_t:
-			best_t = th
+		var f: float = hit["frac"]
+		if f < best_frac:
+			best_frac = f
 			best = {"kind": "target", "target": t, "pos": hit["pos"]}
-	if dir.y < -0.0001:
-		var tg := -origin.y / dir.y
-		if tg > 0.6 and tg < best_t:
-			best_t = tg
-			best = {"kind": "ground", "pos": origin + dir * tg}
+	var seg := b - a
+	for wl in _walls:
+		var fw := _wall_hit(wl, a, seg)
+		if fw >= 0.0 and fw < best_frac:
+			best_frac = fw
+			best = {"kind": "wall", "pos": a + seg * fw}
+	if seg.y < -0.0001:
+		var tg := -a.y / seg.y
+		if tg >= 0.0 and tg <= 1.0 and tg < best_frac:
+			best_frac = tg
+			best = {"kind": "ground", "pos": a + seg * tg}
 	return best
+
+
+func _wall_hit(wl: Array, a: Vector3, seg: Vector3) -> float:
+	## Fraction along a->a+seg where it first enters a wall card
+	## (wl = [x0, z0, x1, z1, height]), or -1.
+	var x0: float = wl[0]
+	var z0: float = wl[1]
+	var x1: float = wl[2]
+	var z1: float = wl[3]
+	var hgt: float = wl[4]
+	var tmin := 0.0
+	var tmax := 1.0
+	if absf(seg.x) < 0.00001:
+		if a.x < x0 or a.x > x1:
+			return -1.0
+	else:
+		var t1 := (x0 - a.x) / seg.x
+		var t2 := (x1 - a.x) / seg.x
+		tmin = maxf(tmin, minf(t1, t2))
+		tmax = minf(tmax, maxf(t1, t2))
+	if absf(seg.z) < 0.00001:
+		if a.z < z0 or a.z > z1:
+			return -1.0
+	else:
+		var t3 := (z0 - a.z) / seg.z
+		var t4 := (z1 - a.z) / seg.z
+		tmin = maxf(tmin, minf(t3, t4))
+		tmax = minf(tmax, maxf(t3, t4))
+	if tmin > tmax:
+		return -1.0
+	var y := a.y + seg.y * tmin
+	if y < -0.02 or y > hgt:
+		return -1.0
+	return tmin
 
 
 # ----------------------------------------------------------------------------
@@ -771,11 +861,43 @@ func _build_ui() -> void:
 	_hud.draw.connect(_draw_hud)
 	_ui_root.add_child(_hud)
 
-	_touch_ui = DisplayServer.is_touchscreen_available()
-	if _touch_ui:
-		_hint_lb.text = "drag: look  ·  tap: paint!  ·  arrows: walk  ·  R: reset"
+	_touch_ui = TOUCH_UI or DisplayServer.is_touchscreen_available()
+	if OS.has_feature("web") or DisplayServer.is_touchscreen_available() or _touch_ui:
+		_hint_lb.text = "drag the view to look  ·  stick: walk  ·  tap the scene: paint!"
 	else:
 		_hint_lb.text = "drag / mouse: look  ·  tap / click: paint!  ·  WASD / arrows: walk  ·  C: crouch (hide in a dugout)  ·  SPACE: fire  ·  Tab: colour  ·  V: view  ·  R: reset"
+	_build_lb = _make_styled_label("build " + _build_version(), 16, Color(INK_SOFT, 0.9))
+	_build_lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ui_root.add_child(_build_lb)
+
+	# force-reload button: reloads the page with a cache-busting query so a
+	# stale build can always be replaced without touching the address bar
+	_ui_btn_layer = CanvasLayer.new()
+	_ui_btn_layer.layer = 6
+	add_child(_ui_btn_layer)
+	_ui_btn_root = Control.new()
+	_ui_btn_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui_btn_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_ui_btn_layer.add_child(_ui_btn_root)
+	_reload_btn = Button.new()
+	_reload_btn.text = "⟳ RELOAD"
+	_reload_btn.focus_mode = Control.FOCUS_NONE
+	_reload_btn.add_theme_font_size_override("font_size", 15)
+	_reload_btn.add_theme_color_override("font_color", Color(INK, 0.9))
+	for st in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(PAPER_LIGHT, 0.72 if st == "normal" else 0.95)
+		sb.border_color = Color(INK, 0.45)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 10.0
+		sb.content_margin_right = 10.0
+		sb.content_margin_top = 2.0
+		sb.content_margin_bottom = 2.0
+		_reload_btn.add_theme_stylebox_override(st, sb)
+	_reload_btn.pressed.connect(_force_reload)
+	_ui_btn_root.add_child(_reload_btn)
+	_rebuild_touch_buttons()
 	_refresh_hud()
 
 
@@ -789,6 +911,85 @@ func _make_styled_label(text: String, size: int, color: Color) -> Label:
 	lb.add_theme_constant_override("shadow_offset_y", 2)
 	lb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return lb
+
+
+func _rebuild_touch_buttons() -> void:
+	## (Re)creates the on-screen buttons on the button layer; called from the
+	## input handler the first time a touch/finger is seen, so the pad fits
+	## whichever way the phone is held.
+	if _ui_btn_root == null or _ui_btn_root.get_child_count() > 0:
+		return
+	for b in TOUCH_BUTTONS:
+		var btn := Button.new()
+		btn.text = b[0]
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.add_theme_font_size_override("font_size", 16)
+		btn.add_theme_color_override("font_color", Color(PAPER_LIGHT, 0.95))
+		for st in ["normal", "hover", "pressed"]:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(INK, 0.40 if st == "normal" else 0.62)
+			sb.border_color = Color(PAPER_LIGHT, 0.7)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(30)
+			btn.add_theme_stylebox_override(st, sb)
+		var act: String = b[1]
+		btn.pressed.connect(_on_touch_button.bind(act))
+		_ui_btn_root.add_child(btn)
+		_ui_buttons[act] = btn
+	_place_touch_buttons()
+
+
+func _place_touch_buttons() -> void:
+	var sz := _ui_root.size
+	if sz.x < 8.0 or sz.y < 8.0:
+		return
+	var portrait := sz.y > sz.x
+	var d := 52.0
+	var fs := 14
+	var gap := 8.0
+	if portrait:
+		# phone held upright: 2x2 cluster on the right, just above the strip
+		var r := sz.x - 12.0
+		var b := sz.y - clampf(sz.y * 0.075, 42.0, 64.0) - 12.0
+		_set_btn_rect("view", Rect2(r - d, b - d, d, d), fs)
+		_set_btn_rect("crouch", Rect2(r - 2.0 * d - gap, b - d, d, d), fs)
+		_set_btn_rect("paint", Rect2(r - d, b - 2.0 * d - gap, d, d), fs)
+		_set_btn_rect("fire", Rect2(r - 2.0 * d - gap, b - 2.0 * d - gap, d, d), fs)
+	else:
+		var fs2 := 15
+		var d2 := 58.0
+		var b2 := sz.y - clampf(sz.y * 0.075, 42.0, 64.0) - 14.0
+		_set_btn_rect("view", Rect2(sz.x - 12.0 - d2, b2 - d2, d2, d2), fs2)
+		_set_btn_rect("paint", Rect2(sz.x - 12.0 - 2.0 * d2 - gap, b2 - d2, d2, d2), fs2)
+		_set_btn_rect("crouch", Rect2(sz.x - 12.0 - 3.0 * d2 - 2.0 * gap, b2 - d2, d2, d2), fs2)
+		_set_btn_rect("fire", Rect2(sz.x - 12.0 - 2.0 * d2 - gap, b2 - 2.0 * d2 - gap, d2, d2), fs2)
+
+
+func _set_btn_rect(action: String, r: Rect2, fs: int) -> void:
+	if not _ui_buttons.has(action):
+		return
+	var btn: Button = _ui_buttons[action]
+	btn.position = r.position
+	btn.size = r.size
+	btn.add_theme_font_size_override("font_size", fs)
+
+
+func _on_touch_button(action: String) -> void:
+	if not _intro_done:
+		return
+	match action:
+		"fire":
+			_auto_fire = not _auto_fire
+			_toast("paintball gun firing" if _auto_fire else "firing stopped")
+			if _auto_fire and _cooldown <= 0.0:
+				_fire_at_crosshair()
+		"crouch":
+			_crouch = not _crouch
+			_toast("crouched behind the sandbags" if _crouch else "up again")
+		"paint":
+			_cycle_paint()
+		"view":
+			_toggle_view()
 
 
 func _layout_ui() -> void:
@@ -813,8 +1014,8 @@ func _layout_ui() -> void:
 		# narrow / portrait: stack the readouts in two rows above the strip
 		_found_lb.position = Vector2(18.0, 70.0)
 		_found_lb.add_theme_font_size_override("font_size", 20)
-		_score_lb.position = Vector2(w - 160.0, 10.0)
-		_score_lb.add_theme_font_size_override("font_size", 24)
+		_score_lb.position = Vector2(18.0, 96.0)
+		_score_lb.add_theme_font_size_override("font_size", 22)
 		_shot_lb.position = Vector2(22.0, inner_y + 2.0)
 		_shot_lb.add_theme_font_size_override("font_size", 18)
 		_paint_lb.position = Vector2(w * 0.52, inner_y + 2.0)
@@ -832,9 +1033,23 @@ func _layout_ui() -> void:
 		_shot_lb.visible = true
 	_toast_lb.position = Vector2(0.0, h * 0.18)
 	_toast_lb.size = Vector2(w, 40.0)
+	# build stamp + reload button, top-right
+	if _build_lb != null:
+		var bw := minf(250.0, w * 0.62)
+		_build_lb.size = Vector2(bw, 20.0)
+		_build_lb.position = Vector2(w - bw - 8.0, 6.0)
+		_build_lb.add_theme_font_size_override("font_size", 12 if small else 15)
+	if _reload_btn != null:
+		var rms := _reload_btn.get_minimum_size()
+		_reload_btn.size = rms
+		_reload_btn.position = Vector2(w - rms.x - 8.0, 26.0)
+		_reload_btn.add_theme_font_size_override("font_size", 13 if small else 15)
 	if _touch_ui:
-		_hint_lb.position = Vector2(16.0, h - strip_h - 28.0)
-		_hint_lb.add_theme_font_size_override("font_size", 17)
+		_hint_lb.position = Vector2(16.0, h - strip_h - 26.0)
+		_hint_lb.add_theme_font_size_override("font_size", 13 if small else 15)
+		_place_touch_buttons()
+		_stick_base = Vector2(STICK_MARGIN, h - strip_h - STICK_MARGIN - 6.0)
+		_hint_lb.visible = not small
 	else:
 		_hint_lb.position = Vector2(18.0, 100.0) if not small else Vector2(18.0, 96.0)
 		_hint_lb.add_theme_font_size_override("font_size", 20)
@@ -844,22 +1059,49 @@ func _draw_hud() -> void:
 	var c := _hud.size * 0.5
 	if c.x < 8.0 or c.y < 8.0:
 		return
-	var ink := Color(INK, 0.86)
-	var halo := Color(PAPER_LIGHT, 0.78)
-	_hud.draw_circle(c, 6.0, Color(PAPER, 0.42))
-	for v in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0), Vector2(0.0, 1.0)]:
-		_hud.draw_line(c + v * 5.0, c + v * 15.0, halo, 4.0, true)
-		_hud.draw_line(c + v * 5.0, c + v * 14.0, ink, 2.0, true)
-	_hud.draw_circle(c, 2.2, ink)
+	var ink := Color(INK, 0.92)
+	var halo := Color(PAPER_LIGHT, 0.9)
+	if _view_mode == 0:
+		_hud.draw_circle(c, 9.0, Color(PAPER, 0.34))
+		for v in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0), Vector2(0.0, 1.0)]:
+			_hud.draw_line(c + v * 6.0, c + v * 14.0, halo, 5.0, true)
+		for v in [Vector2(-1.0, 0.0), Vector2(1.0, 0.0), Vector2(0.0, -1.0), Vector2(0.0, 1.0)]:
+			_hud.draw_line(c + v * 6.5, c + v * 13.5, ink, 2.5, true)
+		_hud.draw_circle(c, 2.8, ink)
 	# paint colour daub on the strip
 	var pcol: Color = PAINTS[_paint_idx][1]
 	var daub := Vector2(_hud.size.x - 26.0, _hud.size.y - clampf(_hud.size.y * 0.075, 42.0, 64.0) * 0.5)
 	_hud.draw_circle(daub, 8.0, Color(pcol, 0.95))
 	_hud.draw_arc(daub, 8.0, 0.0, TAU, 20, Color(INK, 0.55), 2.0)
 	# reload ring under the crosshair
-	if _cooldown > 0.0:
+	if _cooldown > 0.0 and _view_mode == 0:
 		var frac := 1.0 - _cooldown / FIRE_COOLDOWN
 		_hud.draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 22, Color(INK, 0.42), 2.5)
+	# the on-screen stick (touch controls)
+	if _touch_ui:
+		var base := _stick_base
+		_hud.draw_circle(base, STICK_RADIUS + 6.0, Color(PAPER_LIGHT, 0.34))
+		_hud.draw_arc(base, STICK_RADIUS + 6.0, 0.0, TAU, 40, Color(INK, 0.42), 2.5)
+		_hud.draw_circle(base, STICK_RADIUS, Color(PAPER_LIGHT, 0.22))
+		_hud.draw_arc(base, STICK_RADIUS, 0.0, TAU, 40, Color(INK, 0.30), 1.5)
+		# little arrows so it reads as a walk stick
+		for dv in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
+			var p0 := base + dv * (STICK_RADIUS - 4.0)
+			var side := Vector2(-dv.y, dv.x)
+			_hud.draw_line(p0, p0 - dv * 9.0 + side * 6.0, Color(INK, 0.5), 2.5, true)
+			_hud.draw_line(p0, p0 - dv * 9.0 - side * 6.0, Color(INK, 0.5), 2.5, true)
+		var knob := base + _stick_vec * STICK_RADIUS
+		_hud.draw_circle(knob, 28.0, Color(PAPER_LIGHT, 0.9))
+		_hud.draw_arc(knob, 28.0, 0.0, TAU, 30, Color(INK, 0.75), 3.0)
+		_hud.draw_circle(knob, 22.5, Color(pcol, 0.92))
+		_hud.draw_arc(knob, 22.5, 0.0, TAU, 30, Color(INK, 0.45), 2.0)
+		# FIRE button state tint
+		if _ui_buttons.has("fire"):
+			var fb: Button = _ui_buttons["fire"]
+			if _auto_fire:
+				fb.modulate = Color(1.0, 0.72, 0.62, 1.0)
+			else:
+				fb.modulate = Color(1, 1, 1, 1)
 	# inside the dugout: the world dims towards the edges of the frame
 	if _in_dugout:
 		var sz := _hud.size
@@ -928,6 +1170,9 @@ func _draw_intro() -> void:
 	var tap := "tap to step up to the parapet"
 	var pw := font.get_string_size(tap, HORIZONTAL_ALIGNMENT_LEFT, -1, ss).x
 	_intro.draw_string(font, Vector2((s.x - pw) * 0.5, s.y * 0.72), tap, HORIZONTAL_ALIGNMENT_LEFT, -1, ss, Color(INK, 0.55))
+	var btxt := "build " + _build_version()
+	var bw := font.get_string_size(btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, s2).x
+	_intro.draw_string(font, Vector2((s.x - bw) * 0.5, s.y * 0.88), btxt, HORIZONTAL_ALIGNMENT_LEFT, -1, s2, Color(INK, 0.5))
 
 
 func _finish_intro() -> void:
@@ -943,55 +1188,77 @@ func _finish_intro() -> void:
 # input
 # =============================================================================
 
+func _over_button(pos: Vector2) -> bool:
+	## True if a screen point lies on one of the on-screen buttons (those get
+	## the press through the GUI, so the game input must leave it alone).
+	for k in _ui_buttons:
+		var b: Button = _ui_buttons[k]
+		if is_instance_valid(b) and Rect2(b.position, b.size).grow(6.0).has_point(pos):
+			return true
+	if _reload_btn != null and is_instance_valid(_reload_btn):
+		if Rect2(_reload_btn.position, _reload_btn.size).grow(6.0).has_point(pos):
+			return true
+	return false
+
+
+func _in_stick_zone(pos: Vector2) -> bool:
+	return _touch_ui and pos.distance_to(_stick_base) < STICK_RADIUS * 1.9
+
+
 func _input(event: InputEvent) -> void:
 	if not _intro_done:
-		var pressed := false
+		var pressed0 := false
 		if event is InputEventMouseButton:
-			pressed = (event as InputEventMouseButton).pressed
+			pressed0 = (event as InputEventMouseButton).pressed
 		elif event is InputEventScreenTouch:
-			pressed = (event as InputEventScreenTouch).pressed
+			pressed0 = (event as InputEventScreenTouch).pressed
 		elif event is InputEventKey:
-			pressed = (event as InputEventKey).pressed
-		if pressed:
+			pressed0 = (event as InputEventKey).pressed
+		if pressed0:
 			_finish_intro()
 			get_viewport().set_input_as_handled()
 		return
 
+	# --- pointer press ---------------------------------------------------------
+	var press_id := -9
+	var press_pos := Vector2.ZERO
+	var press_button := 0
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed:
-				_mouse_down = true
-				_drag_moved = 0.0
-				_pressed_pos = mb.position
-				_pressed_ms = Time.get_ticks_msec()
-			else:
-				_mouse_down = false
-				if _drag_moved < 14.0 and Time.get_ticks_msec() - _pressed_ms < 700:
-					_fire_towards_screen(mb.position)
-	elif event is InputEventMouseMotion:
-		if _mouse_down:
-			var mm := event as InputEventMouseMotion
-			_drag_moved += mm.relative.length()
-			_look(-mm.relative.x * 0.0042, -mm.relative.y * 0.0036)
-	elif event is InputEventScreenTouch:
+		# mouse events emulated from a touch belong to the GUI buttons (and
+		# the touch events themselves are handled below): skip them here
+		if mb.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		press_id = -1
+		press_pos = mb.position
+		press_button = mb.button_index
+		if mb.pressed and press_button == MOUSE_BUTTON_LEFT:
+			_pointer_down(press_id, press_pos)
+		elif not mb.pressed and press_button == MOUSE_BUTTON_LEFT:
+			_pointer_up(press_id, press_pos)
+		return
+	if event is InputEventScreenTouch:
 		var st := event as InputEventScreenTouch
+		press_id = st.index
+		press_pos = st.position
 		if st.pressed:
-			_touches[st.index] = st.position
-			if _touches.size() == 1:
-				_drag_moved = 0.0
-				_pressed_pos = st.position
-				_pressed_ms = Time.get_ticks_msec()
+			_pointer_down(press_id, press_pos)
 		else:
-			_touches.erase(st.index)
-			if _touches.is_empty() and _drag_moved < 16.0 and Time.get_ticks_msec() - _pressed_ms < 700:
-				_fire_towards_screen(st.position)
-	elif event is InputEventScreenDrag:
+			_pointer_up(press_id, press_pos)
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if mm.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+		if _drag_id == -1 and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+			_pointer_move(-1, mm.relative)
+		return
+	if event is InputEventScreenDrag:
 		var sd := event as InputEventScreenDrag
-		_touches[sd.index] = sd.position
-		_drag_moved += sd.relative.length()
-		_look(-sd.relative.x * 0.0042, -sd.relative.y * 0.0036)
-	elif event is InputEventKey:
+		_pointer_move(sd.index, sd.relative)
+		return
+
+	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
 			match k.physical_keycode:
@@ -1016,6 +1283,42 @@ func _input(event: InputEvent) -> void:
 					_set_paint(3)
 				KEY_5:
 					_set_paint(4)
+
+
+func _pointer_down(id: int, pos: Vector2) -> void:
+	if _over_button(pos):
+		return
+	if _touch_ui and _in_stick_zone(pos) and _stick_id == -2:
+		_stick_id = id
+		_stick_vec = ((pos - _stick_base) / STICK_RADIUS).limit_length(1.0)
+		return
+	if _drag_id == -2:
+		_drag_id = id
+		_drag_accum = 0.0
+		_press_pos = pos
+		_press_ms = Time.get_ticks_msec()
+
+
+func _pointer_move(id: int, rel: Vector2) -> void:
+	if id == _stick_id:
+		# the stick knob follows the finger within the base circle
+		_stick_vec = (_stick_vec + rel / STICK_RADIUS).limit_length(1.0)
+		return
+	if id == _drag_id:
+		_drag_accum += rel.length()
+		_look(-rel.x * 0.0042, -rel.y * 0.0036)
+
+
+func _pointer_up(id: int, pos: Vector2) -> void:
+	if id == _stick_id:
+		_stick_id = -2
+		_stick_vec = Vector2.ZERO
+		return
+	if id == _drag_id:
+		_drag_id = -2
+		# a short, still press = a tap = fire at that spot
+		if _drag_accum < 16.0 and Time.get_ticks_msec() - _press_ms < 650:
+			_fire_towards_screen(pos)
 
 
 func _look(dyaw: float, dpitch: float) -> void:
@@ -1049,8 +1352,8 @@ func _toggle_view() -> void:
 		_cam_hero.current = true
 		_cam_alt.current = false
 		_toast("first person")
-	_hud.visible = _view_mode == 0
 	_gun_root.visible = _view_mode == 0
+	_auto_fire = false
 
 
 func _screen_ray(pos: Vector2) -> Vector3:
@@ -1108,8 +1411,12 @@ func _update_movement(delta: float) -> void:
 		dx -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		dx += 1.0
+	# the on-screen stick: x = strafe right, y (up) = walk forward
+	if _touch_ui:
+		dx += _stick_vec.x
+		dz -= _stick_vec.y
 	var mlen := sqrt(dx * dx + dz * dz)
-	if mlen > 0.0:
+	if mlen > 1.0:
 		dx /= mlen
 		dz /= mlen
 	_move_x = lerpf(_move_x, dx, 1.0 - exp(-12.0 * delta))
@@ -1220,8 +1527,8 @@ func _update_gun(delta: float) -> void:
 		var sway_y := 0.009 * absf(sin(_step_phase * TAU + 0.7)) * _gun_pix / 0.0022
 		_gun_root.position = base + Vector3(sway_x, sway_y - 0.03 * _recoil, 0.09 * _recoil)
 		_gun_root.rotation = Vector3(deg_to_rad(8.0 * _recoil), 0.0, deg_to_rad(-3.5 * _recoil))
-	# holding SPACE keeps firing
-	if Input.is_physical_key_pressed(KEY_SPACE) and _cooldown <= 0.0:
+	# holding SPACE keeps firing; the touch FIRE button toggles that
+	if (Input.is_physical_key_pressed(KEY_SPACE) or _auto_fire) and _cooldown <= 0.0:
 		_fire_at_crosshair()
 	# harness-driven shots
 	if _debug_fire_at >= 0.0:
@@ -1241,14 +1548,22 @@ func _update_gun(delta: float) -> void:
 # firing + paint
 # =============================================================================
 
+func _active_cam() -> Camera3D:
+	return _cam_hero if _view_mode == 0 else _cam_alt
+
+
 func _fire_at_crosshair() -> void:
-	if _cooldown > 0.0 or _view_mode != 0:
+	if _cooldown > 0.0:
 		return
-	_fire_dir(_aim_dir())
+	if _view_mode == 0:
+		_fire_dir(_aim_dir())
+	else:
+		# over the shoulder: fire along the camera's forward line
+		_fire_dir(-_cam_alt.global_transform.basis.z)
 
 
 func _fire_towards_screen(pos: Vector2) -> void:
-	if _cooldown > 0.0 or _view_mode != 0:
+	if _cooldown > 0.0:
 		return
 	_fire_dir(_screen_ray(pos))
 
@@ -1260,7 +1575,7 @@ func _fire_dir(dir: Vector3) -> void:
 	_recoil = 1.0
 	_shots += 1
 	var col: Color = PAINTS[_paint_idx][1]
-	var eye := _cam_hero.global_position
+	var eye := _active_cam().global_position
 	var spawn := eye + dir * 0.45
 	_puff_at_muzzle(col)
 
@@ -1271,17 +1586,18 @@ func _fire_dir(dir: Vector3) -> void:
 	if not aim_hit.is_empty():
 		aim_p = aim_hit["pos"]
 	var vel := _ballistic_velocity(spawn, aim_p)
-	# keep the speed in a sane band for very near / very far points
+	# keep the speed in a sane band for very near / very far points, but
+	# always keep the arc shape (scaling the velocity, never flattening it)
 	var sp := vel.length()
 	if sp < 12.0:
-		vel = dir * BALL_SPEED
+		vel = _ballistic_velocity(spawn, spawn + dir * 30.0)
 	elif sp > BALL_SPEED * 1.35:
 		vel = vel.normalized() * BALL_SPEED * 1.35
 
 	var node := _make_ball(col)
 	_world_holder.add_child(node)
 	node.position = spawn
-	var ball := {"node": node, "pos": spawn, "vel": vel, "col": col, "age": 0.0, "live": true}
+	var ball := {"node": node, "pos": spawn, "vel": vel, "col": col, "age": 0.0, "live": true, "trail_t": 0.0}
 	_balls.append(ball)
 	if _balls.size() > BALL_MAX:
 		var old: Dictionary = _balls.pop_front()
@@ -1302,6 +1618,17 @@ func _ballistic_velocity(from: Vector3, to: Vector3) -> Vector3:
 
 func _make_ball(col: Color) -> Node3D:
 	var n := Node3D.new()
+	# a pale paper halo so the paintball reads against the field
+	var halo := Sprite3D.new()
+	halo.texture = _splat_tex[3]
+	halo.shaded = false
+	halo.transparent = true
+	halo.double_sided = true
+	halo.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	halo.pixel_size = 0.40 / 64.0
+	halo.modulate = Color(0.98, 0.95, 0.88, 0.85)
+	n.add_child(halo)
 	var sp := Sprite3D.new()
 	sp.texture = _splat_tex[3]
 	sp.shaded = false
@@ -1310,10 +1637,29 @@ func _make_ball(col: Color) -> Node3D:
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sp.pixel_size = 0.22 / 64.0
+	sp.pixel_size = 0.28 / 64.0
 	sp.modulate = col
 	n.add_child(sp)
 	return n
+
+
+func _trail_dot(pos: Vector3, col: Color) -> void:
+	# a fading paint speck left behind the ball
+	var sp := Sprite3D.new()
+	sp.texture = _splat_tex[3]
+	sp.shaded = false
+	sp.transparent = true
+	sp.double_sided = true
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.pixel_size = 0.17 / 64.0
+	sp.modulate = Color(col.r, col.g, col.b, 0.85)
+	sp.position = pos
+	_world_holder.add_child(sp)
+	sp.set_meta("fx", "trail")
+	sp.set_meta("life", 0.0)
+	sp.set_meta("base_px", sp.pixel_size)
+	_fx_nodes.append(sp)
 
 
 func _update_balls(delta: float) -> void:
@@ -1326,6 +1672,11 @@ func _update_balls(delta: float) -> void:
 		ball["age"] = float(ball["age"]) + delta
 		var pos: Vector3 = ball["pos"]
 		var vel: Vector3 = ball["vel"]
+		# a dotted trail behind the ball so every shot is easy to follow
+		ball["trail_t"] = float(ball["trail_t"]) - delta
+		if float(ball["trail_t"]) <= 0.0:
+			ball["trail_t"] = 0.028
+			_trail_dot(pos, ball["col"])
 		var next := pos + vel * delta
 		var res := _trace_ball(pos, next)
 		if res.is_empty():
@@ -1348,24 +1699,7 @@ func _update_balls(delta: float) -> void:
 
 
 func _trace_ball(a: Vector3, b: Vector3) -> Dictionary:
-	## First thing the segment a->b meets: a target face or the ground.
-	var best := {}
-	var best_frac := 2.0
-	for t in _targets:
-		var hit := _hit_target(t, a, b)
-		if hit.is_empty():
-			continue
-		var f: float = hit["frac"]
-		if f < best_frac:
-			best_frac = f
-			best = {"kind": "target", "target": t, "pos": hit["pos"]}
-	var seg := b - a
-	if seg.y < -0.0001:
-		var tg := -a.y / seg.y
-		if tg >= 0.0 and tg <= 1.0 and tg < best_frac:
-			best_frac = tg
-			best = {"kind": "ground", "pos": a + seg * tg}
-	return best
+	return _world_trace(a, b)
 
 
 func _impact(ball: Dictionary, res: Dictionary) -> void:
@@ -1396,6 +1730,11 @@ func _impact(ball: Dictionary, res: Dictionary) -> void:
 		var tyaw: float = t["yaw"]
 		_spawn_splat(pos, col, 0.8, false, Vector3(sin(tyaw), 0.0, cos(tyaw)))
 		_blip(pos, col, 0.7)
+	elif res["kind"] == "wall":
+		# paint on the sandbags: a blob on the parapet's paper face
+		_streak = 0
+		_spawn_splat(pos, col, 0.85, false, Vector3(0.0, 0.0, 1.0))
+		_blip(pos, col, 0.85)
 	else:
 		_streak = 0
 		_spawn_splat(pos, col, 1.0, true, Vector3.UP)
@@ -1466,7 +1805,7 @@ func _puff_at_muzzle(col: Color) -> void:
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
 	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	sp.modulate = Color(col.r, col.g, col.b, 0.95)
-	sp.pixel_size = 0.06 / 64.0
+	sp.pixel_size = 0.10 / 64.0
 	sp.position = _gun_root.position + Vector3(GUN_TIP_PX.x * _gun_pix, -GUN_TIP_PX.y * _gun_pix, 0.02)
 	_cam_hero.add_child(sp)
 	sp.set_meta("fx", "puff")
@@ -1483,12 +1822,19 @@ func _update_fx(delta: float) -> void:
 		var sp: Sprite3D = n
 		var life: float = float(sp.get_meta("life")) + delta
 		sp.set_meta("life", life)
-		if sp.get_meta("fx") == "puff":
-			if life > 0.15:
+		var fxk := str(sp.get_meta("fx"))
+		if fxk == "puff":
+			if life > 0.18:
 				sp.queue_free()
 				continue
-			sp.pixel_size = float(sp.get_meta("base_px")) * (1.0 + life * 9.0)
-			sp.modulate.a = clampf(1.0 - life / 0.15, 0.0, 1.0)
+			sp.pixel_size = float(sp.get_meta("base_px")) * (1.0 + life * 10.0)
+			sp.modulate.a = clampf(1.0 - life / 0.18, 0.0, 1.0)
+		elif fxk == "trail":
+			if life > 0.22:
+				sp.queue_free()
+				continue
+			sp.pixel_size = float(sp.get_meta("base_px")) * (1.0 - life / 0.30)
+			sp.modulate.a = clampf(0.85 * (1.0 - life / 0.22), 0.0, 1.0)
 		else:
 			if life > 0.32:
 				sp.queue_free()
@@ -1583,6 +1929,18 @@ func _debug_look(yaw_deg: float, pitch_deg: float, x: float = NAN, z: float = NA
 	_debug_pitch = deg_to_rad(pitch_deg)
 	if not is_nan(x) and not is_nan(z):
 		_debug_pos = Vector2(x, z)
+
+
+func _debug_stick(v: Vector2) -> void:
+	## Harness: push the on-screen stick (x = strafe right, y = forward).
+	_stick_vec = v
+
+
+func _debug_tap(pos: Vector2) -> void:
+	## Harness: simulate a touch tap at a canvas position (fire at that spot,
+	## or grab the stick if the tap lands on it).
+	_pointer_down(99, pos)
+	_pointer_up(99, pos)
 
 
 func _debug_view(mode: int) -> void:
