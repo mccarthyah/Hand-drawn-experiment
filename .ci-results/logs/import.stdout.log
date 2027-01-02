@@ -132,7 +132,3 @@ ERROR: Error loading custom project font 'res://assets/fonts/Caveat-SemiBold.wof
 [  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
 [92m[ DONE ][39m [1mloading_editor_layout[22m
 [0m
-SCRIPT ERROR: Parse Error: Cannot infer the type of "p0" variable because the value doesn't have a set type.
-          at: GDScript::reload (res://scripts/paintball.gd:1089)
-ERROR: Failed to load script "res://scripts/paintball.gd" with error "Parse error".
-   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
