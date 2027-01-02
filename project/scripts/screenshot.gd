@@ -41,8 +41,7 @@ func _ready() -> void:
 	await _shot(out_dir, "wide_parapet")
 
 	# fire a few paintballs at the bullseye nearest the parapet
-	if main.has_method("_debug_look"):
-		main.call("_debug_look", -17.0, -1.6)
+	_look_at(main, Vector3(-6.0, 1.19, -5.5))
 	if main.has_method("_debug_fire"):
 		main.call("_debug_fire", Vector3(-6.0, 1.19, -5.5), 3, 0.35)
 	# the sim runs slower than wall-clock on the software renderer (delta is
@@ -51,31 +50,27 @@ func _ready() -> void:
 	await _shot(out_dir, "wide_firing")
 	await _dump_diagnostics(main, out_dir)
 
-	# down the trench, past the dugout and crates
-	if main.has_method("_debug_look"):
-		main.call("_debug_look", 68.0, -2.0)
+	# down the trench: the rear parapet, crates and the left dugout
+	_look_at(main, Vector3(-17.2, 1.3, 11.2))
 	await _wait(1.4)
 	await _shot(out_dir, "wide_trench")
 
-	# over to the tin cans by the parapet
-	if main.has_method("_debug_look"):
-		main.call("_debug_look", -42.0, -7.0, 4.5, 12.4)
+	# standing in the trench by the dugout, looking over the parapet at the cans
+	_look_at(main, Vector3(5.0, 1.0, -3.5), Vector2(-8.5, 12.4))
 	await _wait(1.4)
 	await _shot(out_dir, "wide_cans")
 
 	# the over-the-shoulder camera
 	if main.has_method("_debug_view"):
 		main.call("_debug_view", 1)
-		if main.has_method("_debug_look"):
-			main.call("_debug_look", -8.0, -4.0, 0.06, 12.0)
+		_look_at(main, Vector3(-4.0, 1.2, -6.0), Vector2(3.4, 12.0))
 		await _wait(1.4)
 		await _shot(out_dir, "wide_shoulder")
 		if main.has_method("_debug_view"):
 			main.call("_debug_view", 0)
 
 	for shot in SIZE_SHOTS:
-		if main.has_method("_debug_look"):
-			main.call("_debug_look", -6.0, -3.0, 0.06, 12.0)
+		_look_at(main, Vector3(-4.0, 1.2, -6.0), Vector2(3.4, 12.0))
 		win.size = shot[1]
 		await get_tree().process_frame
 		await get_tree().process_frame
@@ -83,6 +78,23 @@ func _ready() -> void:
 		await _shot(out_dir, shot[0])
 	print("SCREENSHOT_DONE")
 	get_tree().quit(0)
+
+
+func _look_at(main: Node, target: Vector3, from: Vector2 = Vector2(NAN, NAN)) -> void:
+	## Turns the player's view towards a world point (optionally jumping to
+	## `from` first), via the game's debug hook.
+	if not main.has_method("_debug_look"):
+		return
+	var pos: Vector2 = from
+	if is_nan(pos.x):
+		pos = main.get("_walk_pos")
+	var eye_y := 1.70
+	var dx := target.x - pos.x
+	var dz := target.z - pos.y
+	var yaw := atan2(-dx, -dz)
+	var horiz := sqrt(dx * dx + dz * dz)
+	var pitch := atan2(target.y - eye_y, maxf(horiz, 0.05))
+	main.call("_debug_look", rad_to_deg(yaw), rad_to_deg(pitch), pos.x, pos.y)
 
 
 func _wait(seconds: float) -> void:

@@ -76,7 +76,7 @@ const TRENCH_REAR_Z := 14.5
 const TRENCH_GAP_HALF := 1.45  # the duckboard track breaks the parapet here
 const TRENCH_MIN_X := -26.0
 const TRENCH_MAX_X := 26.0
-const START_POS := Vector2(0.06, 12.0)
+const START_POS := Vector2(3.4, 12.0)
 
 # dugout bunkers: [x, z, height]  (each fills the gap it stands in)
 const BUNKERS := [
@@ -217,7 +217,7 @@ var _yaw_goal := 0.0
 var _pitch := 0.02              # radians, + looks up
 var _pitch_target := 0.02
 var _pitch_goal := 0.02
-var _walk_pos := Vector2(0.06, 12.0)   # x, z on the ground sheet
+var _walk_pos := Vector2(3.4, 12.0)   # x, z on the ground sheet
 var _move_x := 0.0
 var _move_z := 0.0
 var _step_phase := 0.0
@@ -658,7 +658,7 @@ func _build_camera() -> void:
 	_cam_hero.fov = 62.0
 	_cam_hero.near = 0.06
 	_cam_hero.far = 200.0
-	_cam_hero.position = Vector3(0.0, EYE_H, 12.0)
+	_cam_hero.position = Vector3(3.4, EYE_H, 12.0)
 	_subvp.add_child(_cam_hero)
 	_cam_hero.current = true
 
