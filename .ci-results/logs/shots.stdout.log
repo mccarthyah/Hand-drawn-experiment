@@ -28,7 +28,7 @@ STATE _paint_idx = 0
 STATE _view_mode = 0
 STATE _walk_pos = (3.4, 12.4)
 TARGETS n=23
-WORLD meshes=3 paper_sprites=128
+WORLD meshes=3 paper_sprites=131
 SCREENSHOT wide_trench 1280x720
 SCREENSHOT wide_cans 1280x720
 SCREENSHOT wide_shoulder 1280x720
