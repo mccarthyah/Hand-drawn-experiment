@@ -265,6 +265,7 @@ var _drag_accum := 0.0          # how far that pointer moved (a small release = 
 var _press_pos := Vector2.ZERO
 var _press_ms := 0
 var _stick_id := -2             # pointer holding the on-screen stick
+var _stick_r := STICK_RADIUS    # on-screen stick radius, scaled to the view
 var _stick_base := Vector2(96.0, 500.0)
 var _stick_vec := Vector2.ZERO  # -1..1: x = strafe right, y (up) = walk forward
 var _ui_buttons := {}           # action -> Button
@@ -882,19 +883,19 @@ func _build_ui() -> void:
 	_reload_btn = Button.new()
 	_reload_btn.text = "⟳ RELOAD"
 	_reload_btn.focus_mode = Control.FOCUS_NONE
-	_reload_btn.add_theme_font_size_override("font_size", 15)
-	_reload_btn.add_theme_color_override("font_color", Color(INK, 0.9))
-	for st in ["normal", "hover", "pressed"]:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(PAPER_LIGHT, 0.72 if st == "normal" else 0.95)
-		sb.border_color = Color(INK, 0.45)
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(8)
-		sb.content_margin_left = 10.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 2.0
-		sb.content_margin_bottom = 2.0
-		_reload_btn.add_theme_stylebox_override(st, sb)
+	_reload_btn.add_theme_font_size_override("font_size", 16)
+		_reload_btn.add_theme_color_override("font_color", Color(INK, 0.92))
+		for st in ["normal", "hover", "pressed"]:
+			var sb := StyleBoxFlat.new()
+			sb.bg_color = Color(PAPER_LIGHT, 0.78 if st == "normal" else 0.97)
+			sb.border_color = Color(INK, 0.5)
+			sb.set_border_width_all(2)
+			sb.set_corner_radius_all(10)
+			sb.content_margin_left = 14.0
+			sb.content_margin_right = 14.0
+			sb.content_margin_top = 6.0
+			sb.content_margin_bottom = 6.0
+			_reload_btn.add_theme_stylebox_override(st, sb)
 	_reload_btn.pressed.connect(_force_reload)
 	_ui_btn_root.add_child(_reload_btn)
 	_rebuild_touch_buttons()
@@ -951,9 +952,9 @@ func _place_touch_buttons() -> void:
 	if sz.x < 8.0 or sz.y < 8.0:
 		return
 	var portrait := sz.y > sz.x
-	var d := 58.0
-	var fs := 14
-	var gap := 10.0
+	var d := clampf(minf(sz.x, sz.y) * 0.115, 56.0, 80.0)
+	var fs := 15
+	var gap := d * 0.16
 	if portrait:
 		# phone held upright: 2x2 cluster on the right, just above the strip
 		var r := sz.x - 12.0
@@ -963,8 +964,8 @@ func _place_touch_buttons() -> void:
 		_set_btn_rect("paint", Rect2(r - d, b - 2.0 * d - gap, d, d), fs)
 		_set_btn_rect("fire", Rect2(r - 2.0 * d - gap, b - 2.0 * d - gap, d, d), fs)
 	else:
-		var fs2 := 15
-		var d2 := 58.0
+		var fs2 := 16
+		var d2 := d
 		var b2 := sz.y - clampf(sz.y * 0.075, 42.0, 64.0) - 14.0
 		# in landscape the paint marker card owns the bottom-right corner, so
 		# the buttons sit to its left
@@ -1062,13 +1063,15 @@ func _layout_ui() -> void:
 		var rms := _reload_btn.get_minimum_size()
 		_reload_btn.size = rms
 		_reload_btn.position = Vector2(w - rms.x - 8.0, 26.0)
-		_reload_btn.add_theme_font_size_override("font_size", 13 if small else 15)
+		_reload_btn.add_theme_font_size_override("font_size", 14 if small else 16)
 	if _touch_ui:
 		_hint_lb.position = Vector2(18.0, 122.0) if not small else Vector2(18.0, 118.0)
 		_hint_lb.add_theme_font_size_override("font_size", 14 if small else 16)
-		_place_touch_buttons()
-		_stick_base = Vector2(STICK_MARGIN, h - strip_h - STICK_MARGIN - 6.0)
 		_hint_lb.visible = not small
+		_stick_r = clampf(minf(w, h) * 0.15, 58.0, 84.0)
+		var sr := _stick_r
+		_stick_base = Vector2(sr + 18.0, h - strip_h - sr - 14.0)
+		_place_touch_buttons()
 	else:
 		_hint_lb.position = Vector2(18.0, 100.0) if not small else Vector2(18.0, 96.0)
 		_hint_lb.add_theme_font_size_override("font_size", 20)
@@ -1099,21 +1102,23 @@ func _draw_hud() -> void:
 	# the on-screen stick (touch controls)
 	if _touch_ui:
 		var base := _stick_base
-		_hud.draw_circle(base, STICK_RADIUS + 6.0, Color(PAPER_LIGHT, 0.34))
-		_hud.draw_arc(base, STICK_RADIUS + 6.0, 0.0, TAU, 40, Color(INK, 0.42), 2.5)
-		_hud.draw_circle(base, STICK_RADIUS, Color(PAPER_LIGHT, 0.22))
-		_hud.draw_arc(base, STICK_RADIUS, 0.0, TAU, 40, Color(INK, 0.30), 1.5)
+		var sr := _stick_r
+		_hud.draw_circle(base, sr + 6.0, Color(PAPER_LIGHT, 0.34))
+		_hud.draw_arc(base, sr + 6.0, 0.0, TAU, 40, Color(INK, 0.42), 2.5)
+		_hud.draw_circle(base, sr, Color(PAPER_LIGHT, 0.22))
+		_hud.draw_arc(base, sr, 0.0, TAU, 40, Color(INK, 0.30), 1.5)
 		# little arrows so it reads as a walk stick
 		for dv: Vector2 in [Vector2(0.0, -1.0), Vector2(0.0, 1.0), Vector2(-1.0, 0.0), Vector2(1.0, 0.0)]:
-			var p0: Vector2 = base + dv * (STICK_RADIUS - 4.0)
+			var p0: Vector2 = base + dv * (sr - 4.0)
 			var side: Vector2 = Vector2(-dv.y, dv.x)
-			_hud.draw_line(p0, p0 - dv * 9.0 + side * 6.0, Color(INK, 0.5), 2.5, true)
-			_hud.draw_line(p0, p0 - dv * 9.0 - side * 6.0, Color(INK, 0.5), 2.5, true)
-		var knob := base + _stick_vec * STICK_RADIUS
-		_hud.draw_circle(knob, 28.0, Color(PAPER_LIGHT, 0.9))
-		_hud.draw_arc(knob, 28.0, 0.0, TAU, 30, Color(INK, 0.75), 3.0)
-		_hud.draw_circle(knob, 22.5, Color(pcol, 0.92))
-		_hud.draw_arc(knob, 22.5, 0.0, TAU, 30, Color(INK, 0.45), 2.0)
+			_hud.draw_line(p0, p0 - dv * 10.0 + side * 7.0, Color(INK, 0.5), 2.5, true)
+			_hud.draw_line(p0, p0 - dv * 10.0 - side * 7.0, Color(INK, 0.5), 2.5, true)
+		var knob := base + _stick_vec * sr
+		var kr := sr * 0.45
+		_hud.draw_circle(knob, kr + 6.0, Color(PAPER_LIGHT, 0.9))
+		_hud.draw_arc(knob, kr + 6.0, 0.0, TAU, 30, Color(INK, 0.75), 3.0)
+		_hud.draw_circle(knob, kr, Color(pcol, 0.92))
+		_hud.draw_arc(knob, kr, 0.0, TAU, 30, Color(INK, 0.45), 2.0)
 	# inside the dugout: the world dims towards the edges of the frame
 	if _in_dugout:
 		var sz := _hud.size
@@ -1214,7 +1219,7 @@ func _over_button(pos: Vector2) -> bool:
 
 
 func _in_stick_zone(pos: Vector2) -> bool:
-	return _touch_ui and pos.distance_to(_stick_base) < STICK_RADIUS * 1.9
+	return _touch_ui and pos.distance_to(_stick_base) < _stick_r * 1.9
 
 
 func _input(event: InputEvent) -> void:
@@ -1302,7 +1307,7 @@ func _pointer_down(id: int, pos: Vector2) -> void:
 		return
 	if _touch_ui and _in_stick_zone(pos) and _stick_id == -2:
 		_stick_id = id
-		_stick_vec = ((pos - _stick_base) / STICK_RADIUS).limit_length(1.0)
+		_stick_vec = ((pos - _stick_base) / _stick_r).limit_length(1.0)
 		return
 	if _drag_id == -2:
 		_drag_id = id
@@ -1314,7 +1319,7 @@ func _pointer_down(id: int, pos: Vector2) -> void:
 func _pointer_move(id: int, rel: Vector2) -> void:
 	if id == _stick_id:
 		# the stick knob follows the finger within the base circle
-		_stick_vec = (_stick_vec + rel / STICK_RADIUS).limit_length(1.0)
+		_stick_vec = (_stick_vec + rel / _stick_r).limit_length(1.0)
 		return
 	if id == _drag_id:
 		_drag_accum += rel.length()
