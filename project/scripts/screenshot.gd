@@ -94,19 +94,25 @@ func _ready() -> void:
 		await _shot(out_dir, shot[0])
 		if shot[0] == "narrow_540x960":
 			# the on-screen stick walks the player (touch path). Screen axes: up is -Y.
+			# stand in the open field facing out (yaw 0 = looking down -Z) so the
+			# four directions are unambiguous: forward -z, back +z, right +x.
 			if main.has_method("_debug_stick"):
-				var p0: Vector2 = main.get("_walk_pos")
+				_look_at(main, Vector3(3.4, 1.6, -30.0), Vector2(3.4, -2.0))
+				await _wait(0.4)
+				await _stick_check(main, Vector2(0.0, -1.0), "stick up (forward)")
+				await _stick_check(main, Vector2(0.0, 1.0), "stick down (back)")
+				await _stick_check(main, Vector2(1.0, 0.0), "stick right")
+				await _stick_check(main, Vector2(-1.0, 0.0), "stick left")
+				_look_at(main, Vector3(-4.0, 1.2, -6.0), Vector2(3.4, 12.4))
+				await _wait(0.4)
+				# put the stick back on screen for the shot: walk forward from the trench
+				_look_at(main, Vector3(3.4, 1.6, -30.0), Vector2(3.4, 12.4))
+				await _wait(0.3)
 				main.call("_debug_stick", Vector2(0.0, -1.0))
-				await _wait(1.6)
+				await _wait(1.5)
 				main.call("_debug_stick", Vector2.ZERO)
-				var p1: Vector2 = main.get("_walk_pos")
-				print("STATE after stick forward: _walk_pos = %s (dz = %.2f)" % [str(p1), p1.y - p0.y])
+				print("STATE after stick walk: _walk_pos = %s" % str(main.get("_walk_pos")))
 				await _shot(out_dir, "narrow_walk")
-				main.call("_debug_stick", Vector2(1.0, 0.0))
-				await _wait(1.2)
-				main.call("_debug_stick", Vector2.ZERO)
-				var p2: Vector2 = main.get("_walk_pos")
-				print("STATE after stick right: _walk_pos = %s (dx = %.2f)" % [str(p2), p2.x - p1.x])
 			# ...and a tap paints the field
 			if main.has_method("_debug_tap"):
 				_tap_at(main, 0.5, 0.55)
@@ -115,6 +121,17 @@ func _ready() -> void:
 				await _shot(out_dir, "narrow_tap")
 	print("SCREENSHOT_DONE")
 	get_tree().quit(0)
+
+
+func _stick_check(main: Node, v: Vector2, label: String) -> void:
+	## Pushes the on-screen stick for a moment and logs which way the player went.
+	var p0: Vector2 = main.get("_walk_pos")
+	main.call("_debug_stick", v)
+	await _wait(0.9)
+	main.call("_debug_stick", Vector2.ZERO)
+	await _wait(0.25)
+	var p1: Vector2 = main.get("_walk_pos")
+	print("STATE %s: dx = %+.2f  dz = %+.2f  (from %s to %s)" % [label, p1.x - p0.x, p1.y - p0.y, str(p0), str(p1)])
 
 
 func _tap_at(main: Node, fx: float, fy: float) -> void:
