@@ -93,13 +93,20 @@ func _ready() -> void:
 		await _wait(1.3)
 		await _shot(out_dir, shot[0])
 		if shot[0] == "narrow_540x960":
-			# the on-screen stick walks the player (touch path)
+			# the on-screen stick walks the player (touch path). Screen axes: up is -Y.
 			if main.has_method("_debug_stick"):
-				main.call("_debug_stick", Vector2(1.0, 0.0))
-				await _wait(2.2)
+				var p0: Vector2 = main.get("_walk_pos")
+				main.call("_debug_stick", Vector2(0.0, -1.0))
+				await _wait(1.6)
 				main.call("_debug_stick", Vector2.ZERO)
-				print("STATE after stick walk: _walk_pos = %s" % str(main.get("_walk_pos")))
+				var p1: Vector2 = main.get("_walk_pos")
+				print("STATE after stick forward: _walk_pos = %s (dz = %.2f)" % [str(p1), p1.y - p0.y])
 				await _shot(out_dir, "narrow_walk")
+				main.call("_debug_stick", Vector2(1.0, 0.0))
+				await _wait(1.2)
+				main.call("_debug_stick", Vector2.ZERO)
+				var p2: Vector2 = main.get("_walk_pos")
+				print("STATE after stick right: _walk_pos = %s (dx = %.2f)" % [str(p2), p2.x - p1.x])
 			# ...and a tap paints the field
 			if main.has_method("_debug_tap"):
 				_tap_at(main, 0.5, 0.55)

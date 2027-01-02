@@ -267,7 +267,7 @@ var _press_ms := 0
 var _stick_id := -2             # pointer holding the on-screen stick
 var _stick_r := STICK_RADIUS    # on-screen stick radius, scaled to the view
 var _stick_base := Vector2(96.0, 500.0)
-var _stick_vec := Vector2.ZERO  # -1..1: x = strafe right, y (up) = walk forward
+var _stick_vec := Vector2.ZERO  # -1..1 in screen axes: x = right, y = down (so -y is forward)
 var _ui_buttons := {}           # action -> Button
 var _ui_btn_layer: CanvasLayer
 var _ui_btn_root: Control
@@ -1444,10 +1444,10 @@ func _update_movement(delta: float) -> void:
 		dx -= 1.0
 	if Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):
 		dx += 1.0
-	# the on-screen stick: x = strafe right, y (up) = walk forward
+	# the on-screen stick: x = strafe right, screen up (-Y) = walk forward
 	if _touch_ui:
 		dx += _stick_vec.x
-		dz -= _stick_vec.y
+		dz += _stick_vec.y
 	var mlen := sqrt(dx * dx + dz * dz)
 	if mlen > 1.0:
 		dx /= mlen
@@ -1967,7 +1967,7 @@ func _debug_look(yaw_deg: float, pitch_deg: float, x: float = NAN, z: float = NA
 
 
 func _debug_stick(v: Vector2) -> void:
-	## Harness: push the on-screen stick (x = strafe right, y = forward).
+	## Harness: push the on-screen stick, in screen axes (x = right, -y = forward).
 	_stick_vec = v
 
 
