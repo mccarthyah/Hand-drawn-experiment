@@ -340,7 +340,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_resized)
 	_sync_viewport()
 	_layout_ui()
-	if OS.get_meta("trench_paint_reload", false):
+	if OS.get_meta("trench_paint_reload", false) or _web_take_reload_flag():
 		OS.set_meta("trench_paint_reload", false)
 		_toast("reloaded · build " + _build_version())
 
@@ -360,13 +360,22 @@ func _build_version() -> String:
 	return stamp
 
 
+func _web_take_reload_flag() -> bool:
+	## True once after a page reload triggered by the RELOAD button: the flag
+	## rides in sessionStorage because a web reload starts a fresh process.
+	if not OS.has_feature("web"):
+		return false
+	var v: Variant = JavaScriptBridge.eval("(function(){try{var f=sessionStorage.getItem('tp_reload');sessionStorage.removeItem('tp_reload');return f?1:0;}catch(e){return 0;}})()", true)
+	return str(v) == "1" or (v is float and float(v) > 0.5)
+
+
 func _force_reload() -> void:
 	## Reload the page (also busts the HTTP cache), so a stale downloaded build
 	## is replaced by the freshly deployed one.
 	var stamp := str(roundi(Time.get_unix_time_from_system()))
 	OS.set_meta("trench_paint_reload", true)
 	if OS.has_feature("web"):
-		JavaScriptBridge.eval("location.replace(location.pathname + '?v=%s');" % stamp)
+		JavaScriptBridge.eval("try{sessionStorage.setItem('tp_reload','1');}catch(e){} location.replace(location.pathname + '?v=%s');" % stamp)
 	else:
 		get_tree().reload_current_scene()
 
