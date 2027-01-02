@@ -917,7 +917,7 @@ func _rebuild_touch_buttons() -> void:
 	## (Re)creates the on-screen buttons on the button layer; called from the
 	## input handler the first time a touch/finger is seen, so the pad fits
 	## whichever way the phone is held.
-	if _ui_btn_root == null or _ui_btn_root.get_child_count() > 0:
+	if _ui_btn_root == null or not _ui_buttons.is_empty():
 		return
 	for b in TOUCH_BUTTONS:
 		var btn := Button.new()
@@ -944,9 +944,9 @@ func _place_touch_buttons() -> void:
 	if sz.x < 8.0 or sz.y < 8.0:
 		return
 	var portrait := sz.y > sz.x
-	var d := 52.0
+	var d := 58.0
 	var fs := 14
-	var gap := 8.0
+	var gap := 10.0
 	if portrait:
 		# phone held upright: 2x2 cluster on the right, just above the strip
 		var r := sz.x - 12.0
@@ -1045,8 +1045,8 @@ func _layout_ui() -> void:
 		_reload_btn.position = Vector2(w - rms.x - 8.0, 26.0)
 		_reload_btn.add_theme_font_size_override("font_size", 13 if small else 15)
 	if _touch_ui:
-		_hint_lb.position = Vector2(16.0, h - strip_h - 26.0)
-		_hint_lb.add_theme_font_size_override("font_size", 13 if small else 15)
+		_hint_lb.position = Vector2(18.0, 122.0) if not small else Vector2(18.0, 118.0)
+		_hint_lb.add_theme_font_size_override("font_size", 14 if small else 16)
 		_place_touch_buttons()
 		_stick_base = Vector2(STICK_MARGIN, h - strip_h - STICK_MARGIN - 6.0)
 		_hint_lb.visible = not small
