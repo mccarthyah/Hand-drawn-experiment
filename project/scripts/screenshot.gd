@@ -52,12 +52,19 @@ func _ready() -> void:
 
 	# tapping the scene fires at that spot (the touch path)
 	if main.has_method("_debug_tap"):
+		main.set("_debug_verbose", true)
 		_look_at(main, Vector3(-3.0, 0.6, -9.0))
 		await _wait(0.3)
 		_tap_at(main, 0.36, 0.66)
 		_tap_at(main, 0.52, 0.70)
+		# one straight into the parapet in front: that leaves paint on the wall
+		_look_at(main, Vector3(2.0, 0.9, 0.6))
+		await _wait(0.3)
+		_tap_at(main, 0.5, 0.45)
 	await _wait(3.0)
 	await _shot(out_dir, "wide_tap")
+	if main.has_method("_debug_tap"):
+		main.set("_debug_verbose", false)
 
 	# down the trench: the rear parapet, crates and the left dugout
 	_look_at(main, Vector3(-17.2, 1.3, 10.4))

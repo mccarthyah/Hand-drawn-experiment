@@ -311,6 +311,7 @@ var _debug_pitch := NAN
 var _debug_pos := Vector2(NAN, NAN)
 var _debug_fire_at := -1.0
 var _debug_fire_t := 0.0
+var _debug_verbose := false
 var _debug_fire_target := Vector3.ZERO
 var _debug_fire_count := 0
 var _debug_fire_interval := 0.5
@@ -1763,6 +1764,8 @@ func _impact(ball: Dictionary, res: Dictionary) -> void:
 		_spawn_splat(pos, col, 1.0, true, Vector3.UP)
 		_blip(pos, col, 1.0)
 	_refresh_hud()
+	if _debug_verbose:
+		print("STATE impact %s at %s  splats=%d score=%d" % [str(res["kind"]), str(pos), _splats.size(), _score])
 
 
 # =============================================================================
