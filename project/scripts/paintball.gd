@@ -57,31 +57,31 @@ const PAINTS := [
 
 # --- the trench line: sandbag walls ------------------------------------------
 # [x0, x1, z, height]
-#   z = 11.4 : the front parapet (gaps: the duckboard track at |x| < 1.45 and
+#   z = 10.9 : the front parapet (gaps: the duckboard track at |x| < 1.45 and
 #              the two dugout bunkers at x = +-17.2)
-#   z = 14.9 : the continuous rear parapet
+#   z = 14.5 : the continuous rear parapet
 #   z = -2.0 : a small redoubt out on the right of the field
 const WALLS := [
-	[-26.0, -19.05, 11.4, 1.40],
-	[-15.35, -1.45, 11.4, 1.40],
-	[1.45, 15.35, 11.4, 1.40],
-	[19.05, 26.0, 11.4, 1.40],
-	[-26.0, 26.0, 14.9, 1.25],
+	[-26.0, -19.05, 10.9, 1.40],
+	[-15.35, -1.45, 10.9, 1.40],
+	[1.45, 15.35, 10.9, 1.40],
+	[19.05, 26.0, 10.9, 1.40],
+	[-26.0, 26.0, 14.5, 1.25],
 	[6.6, 11.2, -2.0, 1.35],
 ]
 const WALL_HALF_T := 0.32      # half thickness of a sandbag row for walking
 
-const TRENCH_FRONT_Z := 11.4
-const TRENCH_REAR_Z := 14.9
+const TRENCH_FRONT_Z := 10.9
+const TRENCH_REAR_Z := 14.5
 const TRENCH_GAP_HALF := 1.45  # the duckboard track breaks the parapet here
 const TRENCH_MIN_X := -26.0
 const TRENCH_MAX_X := 26.0
-const START_POS := Vector2(0.06, 12.35)
+const START_POS := Vector2(0.06, 12.0)
 
 # dugout bunkers: [x, z, height]  (each fills the gap it stands in)
 const BUNKERS := [
-	[-17.2, 11.36, 2.45],
-	[17.2, 11.36, 2.45],
+	[-17.2, 10.86, 2.45],
+	[17.2, 10.86, 2.45],
 ]
 const BUNKER_HALF_W := 1.85
 
@@ -116,7 +116,7 @@ const TARGETS := [
 const TARGET_SPECS := {
 	# height (m), sprite aspect half width, hit shape, points
 	"board": {"h": 1.95, "shape": "circle", "c_y": 1.19, "c_r": 0.46, "block_w": 0.55, "points": 100},
-	"can": {"h": 1.30, "shape": "rect", "y0": 0.35, "y1": 1.28, "half_w": 0.30, "block_w": 0.34, "points": 250},
+	"can": {"h": 1.30, "shape": "rect", "y0": 0.38, "y1": 1.28, "half_w": 0.36, "block_w": 0.34, "points": 250},
 	"dummy": {"h": 1.85, "shape": "rect", "y0": 0.15, "y1": 1.72, "half_w": 0.34, "block_w": 0.30, "points": 200},
 }
 
@@ -162,12 +162,12 @@ const BUSHES := [
 
 # [texture, height, x, z] — crates on the duckboards and out on the field
 const CRATES := [
-	["prop_crate", 0.92, -3.2, 12.62],
-	["prop_crate", 0.80, -3.25, 13.25],
-	["prop_crate", 0.92, 4.6, 12.65],
-	["prop_crate", 0.86, 8.6, 12.62],
-	["prop_crate", 0.90, -11.0, 12.62],
-	["prop_crate", 0.90, 22.5, 12.62],
+	["prop_crate", 0.86, -3.2, 13.05],
+	["prop_crate", 0.74, -3.25, 12.45],
+	["prop_crate", 0.86, 4.6, 13.05],
+	["prop_crate", 0.80, 8.6, 13.05],
+	["prop_crate", 0.84, -11.0, 13.05],
+	["prop_crate", 0.84, 22.5, 13.05],
 	["prop_crate", 0.85, -10.6, -6.0],
 	["prop_crate", 0.85, 3.2, -19.5],
 	["prop_crate", 0.85, -18.0, -16.0],
@@ -217,7 +217,7 @@ var _yaw_goal := 0.0
 var _pitch := 0.02              # radians, + looks up
 var _pitch_target := 0.02
 var _pitch_goal := 0.02
-var _walk_pos := Vector2(0.06, 12.35)   # x, z on the ground sheet
+var _walk_pos := Vector2(0.06, 12.0)   # x, z on the ground sheet
 var _move_x := 0.0
 var _move_z := 0.0
 var _step_phase := 0.0
@@ -462,7 +462,7 @@ func _build_world() -> void:
 	for b in BUSHES:
 		_world_holder.add_child(_make_paper_sprite(_tex(b[0]), b[1], Vector3(b[2], 0.0, b[3]), true))
 	for c in CRATES:
-		var on_duck := absf(c[3] - 13.5) < 1.6
+		var on_duck := absf(c[3] - 12.35) < 1.9
 		_world_holder.add_child(_make_paper_sprite(_tex(c[0]), c[1],
 			Vector3(c[2], EYE_DUCK if on_duck else 0.0, c[3]), true))
 		var hw: float = float(c[1]) * 0.42
@@ -658,7 +658,7 @@ func _build_camera() -> void:
 	_cam_hero.fov = 62.0
 	_cam_hero.near = 0.06
 	_cam_hero.far = 200.0
-	_cam_hero.position = Vector3(0.0, EYE_H, 12.35)
+	_cam_hero.position = Vector3(0.0, EYE_H, 12.0)
 	_subvp.add_child(_cam_hero)
 	_cam_hero.current = true
 
@@ -1114,7 +1114,7 @@ func _update_movement(delta: float) -> void:
 func _on_duck() -> bool:
 	# standing on a drawn duckboard track: the north track or the trench walkway
 	return (absf(_walk_pos.x) < 1.35 and _walk_pos.y < 22.0 and _walk_pos.y > -1.0) \
-		or (absf(_walk_pos.y - 13.5) < 1.05 and absf(_walk_pos.x) < 21.0)
+		or (absf(_walk_pos.y - 12.35) < 1.05 and absf(_walk_pos.x) < 21.0)
 
 
 func _move_axis(x: float, z: float, try_x: bool) -> void:
@@ -1184,7 +1184,7 @@ func _update_gun(delta: float) -> void:
 		var half_h := tan(deg_to_rad(_cam_hero.fov * 0.5)) * GUN_Z
 		var half_w := half_h * _aspect()
 		# card height 0.72 * half_h in landscape; in portrait fit it to the width
-		var pix := minf(0.72 * half_h / GUN_TEX_H, 1.5 * half_w / GUN_TEX_W)
+		var pix := minf(0.72 * half_h / GUN_TEX_H, 0.62 * half_w / GUN_TEX_W)
 		_gun_pix = pix
 		_gun_sprite.pixel_size = pix
 		var card_w := GUN_TEX_W * pix

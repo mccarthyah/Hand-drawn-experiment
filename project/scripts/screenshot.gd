@@ -44,8 +44,10 @@ func _ready() -> void:
 	if main.has_method("_debug_look"):
 		main.call("_debug_look", -17.0, -1.6)
 	if main.has_method("_debug_fire"):
-		main.call("_debug_fire", Vector3(-6.0, 1.19, -5.5), 3, 0.4)
-	await _wait(2.0)
+		main.call("_debug_fire", Vector3(-6.0, 1.19, -5.5), 3, 0.35)
+	# the sim runs slower than wall-clock on the software renderer (delta is
+	# capped per frame), so give the paintballs plenty of time to land
+	await _wait(3.2)
 	await _shot(out_dir, "wide_firing")
 	await _dump_diagnostics(main, out_dir)
 
@@ -57,7 +59,7 @@ func _ready() -> void:
 
 	# over to the tin cans by the parapet
 	if main.has_method("_debug_look"):
-		main.call("_debug_look", -33.0, -8.0, 6.0, 12.5)
+		main.call("_debug_look", -42.0, -7.0, 4.5, 12.4)
 	await _wait(1.4)
 	await _shot(out_dir, "wide_cans")
 
@@ -65,7 +67,7 @@ func _ready() -> void:
 	if main.has_method("_debug_view"):
 		main.call("_debug_view", 1)
 		if main.has_method("_debug_look"):
-			main.call("_debug_look", -10.0, -3.0, 0.0, 13.5)
+			main.call("_debug_look", -8.0, -4.0, 0.06, 12.0)
 		await _wait(1.4)
 		await _shot(out_dir, "wide_shoulder")
 		if main.has_method("_debug_view"):
@@ -73,7 +75,7 @@ func _ready() -> void:
 
 	for shot in SIZE_SHOTS:
 		if main.has_method("_debug_look"):
-			main.call("_debug_look", -8.0, -2.0, 0.0, 13.5)
+			main.call("_debug_look", -6.0, -3.0, 0.06, 12.0)
 		win.size = shot[1]
 		await get_tree().process_frame
 		await get_tree().process_frame

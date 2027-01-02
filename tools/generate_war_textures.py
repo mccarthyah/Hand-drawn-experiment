@@ -154,7 +154,9 @@ def make_ground():
     grain = nprng.normal(0.0, 1.0, (T, T)).astype(np.float32)
     shade = (blotch - 0.5) * 26.0 + (blotch2 - 0.5) * 14.0 + (fine - 0.5) * 10.0 + grain * 2.6
     arr = np.clip(base[None, None, :] + shade[..., None], 0, 255).astype(np.uint8)
-    img = Image.fromarray(arr, "RGB").convert("RGBA")
+    # Keep the sheet as RGB: ImageDraw only alpha-blends RGBA fills when the
+    # target image has no alpha channel of its own.
+    img = Image.fromarray(arr, "RGB")
     dr = ImageDraw.Draw(img, "RGBA")
 
     # paper fibres
@@ -173,7 +175,7 @@ def make_ground():
         rx, ry = rng.uniform(60, 260), rng.uniform(40, 170)
         md.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=MUD_DARK + (rng.randint(26, 54),))
     mud = mud.filter(ImageFilter.GaussianBlur(26))
-    img = Image.alpha_composite(img, mud)
+    img = Image.alpha_composite(img.convert("RGBA"), mud).convert("RGB")
     dr = ImageDraw.Draw(img, "RGBA")
 
     # ---- duckboard tracks ---------------------------------------------------
@@ -186,28 +188,28 @@ def make_ground():
             px, py = w2t(cx + ox + rng.uniform(-0.03, 0.03) + jitter * (k % 2),
                          cz + oz + rng.uniform(-0.03, 0.03))
             pts.append((px, py))
-        dr.polygon(pts, fill=DUCK + (rng.randint(150, 200),))
-        shade_c = (150, 120, 80, rng.randint(60, 100))
+        dr.polygon(pts, fill=DUCK + (rng.randint(225, 252),))
+        shade_c = (150, 120, 80, rng.randint(70, 110))
         if along_x:
             dr.line([pts[3], pts[0]], fill=shade_c, width=max(2, int(s(0.05))))
         else:
             dr.line([pts[0], pts[1]], fill=shade_c, width=max(2, int(s(0.05))))
-        dr.line(pts + [pts[0]], fill=DUCK_EDGE + (rng.randint(120, 170),), width=max(2, int(s(0.045))), joint="curve")
+        dr.line(pts + [pts[0]], fill=DUCK_EDGE + (rng.randint(170, 215),), width=max(2, int(s(0.045))), joint="curve")
 
     # main track north from the trench gap (x in [-1.35, 1.35], z from 22 down to -1)
     z = 22.0
     while z > -1.0:
         slat(rng.uniform(-0.06, 0.06), z, 1.32, 0.21, False)
         z -= 0.40
-    # trench walkway along x (z in [12.7, 14.3], x from -21 to 21)
+    # trench walkway along x (z in [11.55, 13.15], x from -21 to 21)
     x = -21.0
     while x < 21.0:
-        slat(x, 13.5 + rng.uniform(-0.05, 0.05), 0.20, 0.80, True)
+        slat(x, 12.35 + rng.uniform(-0.05, 0.05), 0.20, 0.80, True)
         x += 0.42
     # side tracks to the two dugouts
     for bx in (-17.2, 17.2):
-        z = 13.5
-        while z > 12.0:
+        z = 12.3
+        while z > 10.3:
             slat(bx + rng.uniform(-0.1, 0.1), z, 0.62, 0.18, False)
             z -= 0.40
 
@@ -247,13 +249,17 @@ def make_ground():
 
     # ---- shadow wash under the parapet and dugouts ---------------------------
     for (x0, x1) in [(-11.9, -1.7), (1.7, 11.9)]:
-        a = w2t(x0, 10.6)
-        b = w2t(x1, 12.2)
-        dr.rectangle([a[0], a[1], b[0], b[1]], fill=(110, 90, 64, 46))
+        a = w2t(x0, 10.1)
+        b = w2t(x1, 11.7)
+        dr.rectangle([a[0], a[1], b[0], b[1]], fill=(110, 90, 64, 60))
     for bx in (-17.2, 17.2):
-        a = w2t(bx - 2.6, 10.6)
-        b = w2t(bx + 2.6, 12.4)
+        a = w2t(bx - 2.6, 10.05)
+        b = w2t(bx + 2.6, 11.85)
         dr.rectangle([a[0], a[1], b[0], b[1]], fill=(96, 78, 56, 70))
+    # a soft dark furrow along the whole trench floor
+    a = w2t(-26.0, 11.1)
+    b = w2t(26.0, 13.7)
+    dr.rectangle([a[0], a[1], b[0], b[1]], fill=(120, 100, 72, 30))
 
     # ---- barbed-wire ground marks -------------------------------------------
     def wire_marks(x0, x1, z, rng):
@@ -305,7 +311,6 @@ def make_ground():
         pts = [(cx + math.cos(a0 + k * 0.14) * r * (1 - k * 0.06), cy + math.sin(a0 + k * 0.14) * r * 0.5) for k in range(8)]
         sketch_line(dr, pts, SEPIA, width=3, passes=1, amp=3.0, alpha=26, seg=40, rng=rng)
 
-    img = img.convert("RGB")
     outp = os.path.join(TEX_OUT, "trench_ground.png")
     img.save(outp, optimize=True)
     print("wrote", outp, img.size)
