@@ -36,16 +36,19 @@ sky is paper with a drawn ridge panorama wrapped round the field.
 - **Cover status** — the HUD reads IN COVER / IN THE OPEN (or HIDDEN IN THE
   DUGOUT) as you move.
 - **Touch controls** — a virtual stick bottom-left and FIRE / CROUCH / PAINT /
-  VIEW buttons bottom-right (the game reads real touch events itself, and
-  ignores the mouse events the engine emulates from them so buttons and the
-  game don't double-handle a press).
+  VIEW buttons (a row above the strip when the phone is upright, a cluster to
+  the left of the gun card in landscape). The stick walks, dragging the scene
+  looks around, and a tap on the scene paints there. The game reads real touch
+  events itself and ignores the mouse events the engine emulates from them so
+  buttons and the game don't double-handle a press.
 - **Visible paint** — every shot leaves a dotted trail and a flash at the
   muzzle; paintballs splat on the ground, on the targets, and on the sandbag
   parapet and dugouts in front of you.
 
 ## Controls
 
-- **Walk**: WASD or arrow keys, or the **on-screen stick** (bottom-left).
+- **Walk**: WASD or arrow keys, or the **on-screen stick** (bottom-left; push
+  it toward the rim to run).
 - **Look**: drag (touch) or drag with the mouse.
 - **Fire**: tap / click where you want the paintball to land, or SPACE at the
   crosshair. On touch screens: the **FIRE** button toggles automatic fire at
