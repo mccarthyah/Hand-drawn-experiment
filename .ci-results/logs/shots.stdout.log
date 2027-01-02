@@ -17,28 +17,28 @@ WARNING: All audio drivers failed, falling back to the dummy driver.
 
 RENDER_PROBE center=(0.90, 0.20, 0.20) alpha=1.00
 RENDER_PROBE OK: 3D rendering works, depth test OK
+SCRIPT ERROR: Parse Error: Expected statement, found "Indent" instead.
+          at: GDScript::reload (res://scripts/paintball.gd:887)
+          GDScript backtrace (most recent call first):
+              [0] _ready (res://scripts/screenshot.gd:30)
+              [1] _probe_renderer (res://scripts/screenshot.gd:230)
+ERROR: Failed to load script "res://scripts/paintball.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+   GDScript backtrace (most recent call first):
+       [0] _ready (res://scripts/screenshot.gd:30)
+       [1] _probe_renderer (res://scripts/screenshot.gd:230)
 SCREENSHOT wide_parapet 1280x720
 SCREENSHOT wide_firing 1280x720
-RAW_GAME size=(1280, 720)
-HERO_CAM pos=(3.4, 1.7, 12.4) rot=(-1.444978, 27.70575, 0.0) fov=62.0 current=true
-BUILD v1.1.0-5f3e6f0
-STATE _score = 400
-STATE _shots = 3
-STATE _hits = 3
-STATE _paint_idx = 0
-STATE _view_mode = 0
-STATE _walk_pos = (3.4, 12.4)
-STATE _stick_vec = (0.0, 0.0)
-TARGETS n=23
-WORLD meshes=3 paper_sprites=131
+STATE _score = <null>
+STATE _shots = <null>
+STATE _hits = <null>
+STATE _paint_idx = <null>
+STATE _view_mode = <null>
+STATE _walk_pos = <null>
+STATE _stick_vec = <null>
 SCREENSHOT wide_tap 1280x720
 SCREENSHOT wide_trench 1280x720
 SCREENSHOT wide_cans 1280x720
-SCREENSHOT wide_shoulder 1280x720
 SCREENSHOT square_900x900 900x900
 SCREENSHOT narrow_540x960 540x960
-STATE after stick walk: _walk_pos = (11.62962, 11.74055)
-SCREENSHOT narrow_walk 540x960
-STATE after tap: _shots = 5 _hits = 3
-SCREENSHOT narrow_tap 540x960
 SCREENSHOT_DONE
