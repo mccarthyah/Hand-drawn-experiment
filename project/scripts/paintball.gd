@@ -57,33 +57,36 @@ const PAINTS := [
 
 # --- the trench line: sandbag walls ------------------------------------------
 # [x0, x1, z, height]
-#   z = 10.9 : the front parapet (gaps: the duckboard track at |x| < 1.45 and
+#   z = 9.8  : the front parapet (gaps: the duckboard track at |x| < 1.45 and
 #              the two dugout bunkers at x = +-17.2)
 #   z = 14.5 : the continuous rear parapet
 #   z = -2.0 : a small redoubt out on the right of the field
 const WALLS := [
-	[-26.0, -19.05, 10.9, 1.40],
-	[-15.35, -1.45, 10.9, 1.40],
-	[1.45, 15.35, 10.9, 1.40],
-	[19.05, 26.0, 10.9, 1.40],
-	[-26.0, 26.0, 14.5, 1.25],
-	[6.6, 11.2, -2.0, 1.35],
+	[-26.0, -19.05, 9.8, 1.78],
+	[-15.35, -1.45, 9.8, 1.78],
+	[1.45, 15.35, 9.8, 1.78],
+	[19.05, 26.0, 9.8, 1.78],
+	[-26.0, 26.0, 14.5, 1.55],
+	[6.6, 11.2, -2.0, 1.40],
 ]
 const WALL_HALF_T := 0.32      # half thickness of a sandbag row for walking
+const PARAPET_BERM := 1.55     # the firing step: keep this far back from the parapet
 
-const TRENCH_FRONT_Z := 10.9
+const TRENCH_FRONT_Z := 9.8
 const TRENCH_REAR_Z := 14.5
 const TRENCH_GAP_HALF := 1.45  # the duckboard track breaks the parapet here
 const TRENCH_MIN_X := -26.0
 const TRENCH_MAX_X := 26.0
-const START_POS := Vector2(3.4, 12.0)
+const START_POS := Vector2(3.4, 12.4)
 
 # dugout bunkers: [x, z, height]  (each fills the gap it stands in)
 const BUNKERS := [
-	[-17.2, 10.86, 2.45],
-	[17.2, 10.86, 2.45],
+	[-17.2, 9.76, 2.45],
+	[17.2, 9.76, 2.45],
 ]
 const BUNKER_HALF_W := 1.85
+const DUGOUT_HIDE_X := 2.3      # within this of a dugout's centre + crouched = hidden
+const DUGOUT_HIDE_Z := 2.4
 
 # --- targets ------------------------------------------------------------------
 # [kind, x, z]   kind: "board" (bullseye easel), "can" (tin-can stack on a
@@ -162,12 +165,12 @@ const BUSHES := [
 
 # [texture, height, x, z] — crates on the duckboards and out on the field
 const CRATES := [
-	["prop_crate", 0.86, -3.2, 13.05],
-	["prop_crate", 0.74, -3.25, 12.45],
-	["prop_crate", 0.86, 4.6, 13.05],
-	["prop_crate", 0.80, 8.6, 13.05],
-	["prop_crate", 0.84, -11.0, 13.05],
-	["prop_crate", 0.84, 22.5, 13.05],
+	["prop_crate", 0.86, -3.2, 13.3],
+	["prop_crate", 0.74, -3.25, 12.7],
+	["prop_crate", 0.86, 4.6, 13.3],
+	["prop_crate", 0.80, 8.6, 13.3],
+	["prop_crate", 0.84, -11.0, 13.3],
+	["prop_crate", 0.84, 22.5, 13.3],
 	["prop_crate", 0.85, -10.6, -6.0],
 	["prop_crate", 0.85, 3.2, -19.5],
 	["prop_crate", 0.85, -18.0, -16.0],
@@ -217,7 +220,7 @@ var _yaw_goal := 0.0
 var _pitch := 0.02              # radians, + looks up
 var _pitch_target := 0.02
 var _pitch_goal := 0.02
-var _walk_pos := Vector2(3.4, 12.0)   # x, z on the ground sheet
+var _walk_pos := Vector2(3.4, 12.4)   # x, z on the ground sheet
 var _move_x := 0.0
 var _move_z := 0.0
 var _step_phase := 0.0
@@ -247,6 +250,7 @@ var _pressed_ms := 0
 var _mouse_down := false
 var _view_mode := 0             # 0 first person, 1 over the shoulder
 var _crouch := false
+var _in_dugout := false
 
 # camera + view
 var _cam_hero: Camera3D
@@ -487,7 +491,10 @@ func _add_wall(x0: float, x1: float, z: float, h: float) -> void:
 		var x := x0 + w * 0.5 + spacing * float(i)
 		_world_holder.add_child(_make_paper_sprite(bag_tex, w,
 			Vector3(x, 0.0, z + fposmod(x * 0.37, 0.14) - 0.07), false))
-	_blockers.append([x0, z - WALL_HALF_T, x1, z + WALL_HALF_T])
+	# the front parapet keeps the player back on its firing step so the
+	# sandbag paper cards are never seen nose-to-paper
+	var depth := PARAPET_BERM if absf(z - TRENCH_FRONT_Z) < 0.05 else WALL_HALF_T
+	_blockers.append([x0, z - WALL_HALF_T, x1, z + depth])
 
 
 func _add_wire(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -658,7 +665,7 @@ func _build_camera() -> void:
 	_cam_hero.fov = 62.0
 	_cam_hero.near = 0.06
 	_cam_hero.far = 200.0
-	_cam_hero.position = Vector3(3.4, EYE_H, 12.0)
+	_cam_hero.position = Vector3(3.4, EYE_H, 12.4)
 	_subvp.add_child(_cam_hero)
 	_cam_hero.current = true
 
@@ -789,7 +796,7 @@ func _layout_ui() -> void:
 	if w < 8.0 or h < 8.0:
 		return
 	var small := w < 760.0
-	var strip_h := clampf(h * 0.11, 54.0, 88.0)
+	var strip_h := clampf(h * 0.075, 42.0, 64.0)
 	_strip.position = Vector2(0.0, h - strip_h)
 	_strip.size = Vector2(w, strip_h)
 	_title_lb.position = Vector2(18.0, 10.0)
@@ -812,11 +819,11 @@ func _layout_ui() -> void:
 		_found_lb.position = Vector2(18.0, 72.0)
 		_found_lb.add_theme_font_size_override("font_size", 22)
 		_score_lb.position = Vector2(22.0, inner_y)
-		_score_lb.add_theme_font_size_override("font_size", 30)
-		_shot_lb.position = Vector2(maxf(w * 0.28, 190.0), inner_y + 4.0)
-		_shot_lb.add_theme_font_size_override("font_size", 22)
-		_paint_lb.position = Vector2(maxf(w * 0.52, 380.0), inner_y + 4.0)
-		_paint_lb.add_theme_font_size_override("font_size", 22)
+		_score_lb.add_theme_font_size_override("font_size", 26)
+		_shot_lb.position = Vector2(maxf(w * 0.28, 190.0), inner_y + 2.0)
+		_shot_lb.add_theme_font_size_override("font_size", 20)
+		_paint_lb.position = Vector2(maxf(w * 0.52, 380.0), inner_y + 2.0)
+		_paint_lb.add_theme_font_size_override("font_size", 20)
 		_shot_lb.visible = true
 	_toast_lb.position = Vector2(0.0, h * 0.18)
 	_toast_lb.size = Vector2(w, 40.0)
@@ -841,13 +848,26 @@ func _draw_hud() -> void:
 	_hud.draw_circle(c, 2.2, ink)
 	# paint colour daub on the strip
 	var pcol: Color = PAINTS[_paint_idx][1]
-	var daub := Vector2(_hud.size.x - 26.0, _hud.size.y - clampf(_hud.size.y * 0.11, 54.0, 88.0) * 0.5)
-	_hud.draw_circle(daub, 10.0, Color(pcol, 0.95))
-	_hud.draw_arc(daub, 10.0, 0.0, TAU, 20, Color(INK, 0.55), 2.0)
+	var daub := Vector2(_hud.size.x - 26.0, _hud.size.y - clampf(_hud.size.y * 0.075, 42.0, 64.0) * 0.5)
+	_hud.draw_circle(daub, 8.0, Color(pcol, 0.95))
+	_hud.draw_arc(daub, 8.0, 0.0, TAU, 20, Color(INK, 0.55), 2.0)
 	# reload ring under the crosshair
 	if _cooldown > 0.0:
 		var frac := 1.0 - _cooldown / FIRE_COOLDOWN
 		_hud.draw_arc(c, 21.0, -PI * 0.5, -PI * 0.5 + TAU * frac, 22, Color(INK, 0.42), 2.5)
+	# inside the dugout: the world dims towards the edges of the frame
+	if _in_dugout:
+		var sz := _hud.size
+		var shade := Color(0.09, 0.07, 0.05)
+		for k in 4:
+			var t := float(k) / 4.0
+			var a := 0.42 * (1.0 - t)
+			var band := sz.x * (0.10 - 0.02 * float(k))
+			_hud.draw_rect(Rect2(0.0, 0.0, band, sz.y), Color(shade, a))
+			_hud.draw_rect(Rect2(sz.x - band, 0.0, band, sz.y), Color(shade, a))
+			var bh := sz.y * (0.12 - 0.024 * float(k))
+			_hud.draw_rect(Rect2(0.0, 0.0, sz.x, bh), Color(shade, a))
+			_hud.draw_rect(Rect2(0.0, sz.y - bh, sz.x, bh), Color(shade, a))
 
 
 func _refresh_hud() -> void:
@@ -1530,11 +1550,23 @@ func _update_ui(delta: float) -> void:
 		_hint_lb.modulate.a = clampf(_hint_t / 1.5, 0.0, 1.0)
 	if _ui_root.size != _last_ui_size:
 		_layout_ui()
-	# cover status: behind the parapet, or out in the open field
-	var behind := _walk_pos.y > TRENCH_FRONT_Z + 0.45 and _walk_pos.y < TRENCH_REAR_Z \
+	# cover status: in the trench, crouched in a dugout mouth, or out in the open
+	_in_dugout = false
+	var behind := _walk_pos.y > TRENCH_FRONT_Z + 0.3 and _walk_pos.y < TRENCH_REAR_Z \
 		and _walk_pos.x > TRENCH_MIN_X and _walk_pos.x < TRENCH_MAX_X
-	_cover_lb.text = "IN COVER" if behind else "IN THE OPEN"
-	_cover_lb.add_theme_color_override("font_color", Color(INK_SOFT, 0.95) if behind else Color("8a4a32", 0.95))
+	if _crouch and behind:
+		for bk in BUNKERS:
+			if absf(_walk_pos.x - float(bk[0])) < DUGOUT_HIDE_X and absf(_walk_pos.y - float(bk[1])) < DUGOUT_HIDE_Z:
+				_in_dugout = true
+	if _in_dugout:
+		_cover_lb.text = "HIDDEN IN THE DUGOUT"
+		_cover_lb.add_theme_color_override("font_color", Color("3f5a3a", 0.95))
+	elif behind:
+		_cover_lb.text = "IN COVER"
+		_cover_lb.add_theme_color_override("font_color", Color(INK_SOFT, 0.95))
+	else:
+		_cover_lb.text = "IN THE OPEN"
+		_cover_lb.add_theme_color_override("font_color", Color("8a4a32", 0.95))
 	_hud.queue_redraw()
 
 

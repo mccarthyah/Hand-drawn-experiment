@@ -208,8 +208,8 @@ def make_ground():
         x += 0.42
     # side tracks to the two dugouts
     for bx in (-17.2, 17.2):
-        z = 12.3
-        while z > 10.3:
+        z = 11.9
+        while z > 9.6:
             slat(bx + rng.uniform(-0.1, 0.1), z, 0.62, 0.18, False)
             z -= 0.40
 
@@ -249,17 +249,17 @@ def make_ground():
 
     # ---- shadow wash under the parapet and dugouts ---------------------------
     for (x0, x1) in [(-11.9, -1.7), (1.7, 11.9)]:
-        a = w2t(x0, 10.1)
-        b = w2t(x1, 11.7)
-        dr.rectangle([a[0], a[1], b[0], b[1]], fill=(110, 90, 64, 60))
+        a = w2t(x0, 9.9)
+        b = w2t(x1, 11.0)
+        dr.rectangle([a[0], a[1], b[0], b[1]], fill=(110, 90, 64, 66))
     for bx in (-17.2, 17.2):
-        a = w2t(bx - 2.6, 10.05)
-        b = w2t(bx + 2.6, 11.85)
-        dr.rectangle([a[0], a[1], b[0], b[1]], fill=(96, 78, 56, 70))
+        a = w2t(bx - 2.6, 9.9)
+        b = w2t(bx + 2.6, 11.3)
+        dr.rectangle([a[0], a[1], b[0], b[1]], fill=(96, 78, 56, 80))
     # a soft dark furrow along the whole trench floor
-    a = w2t(-26.0, 11.1)
-    b = w2t(26.0, 13.7)
-    dr.rectangle([a[0], a[1], b[0], b[1]], fill=(120, 100, 72, 30))
+    a = w2t(-26.0, 10.6)
+    b = w2t(26.0, 13.6)
+    dr.rectangle([a[0], a[1], b[0], b[1]], fill=(120, 100, 72, 34))
 
     # ---- barbed-wire ground marks -------------------------------------------
     def wire_marks(x0, x1, z, rng):

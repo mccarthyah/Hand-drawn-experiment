@@ -51,26 +51,26 @@ func _ready() -> void:
 	await _dump_diagnostics(main, out_dir)
 
 	# down the trench: the rear parapet, crates and the left dugout
-	_look_at(main, Vector3(-17.2, 1.3, 11.2))
+	_look_at(main, Vector3(-17.2, 1.3, 10.4))
 	await _wait(1.4)
 	await _shot(out_dir, "wide_trench")
 
-	# standing in the trench by the dugout, looking over the parapet at the cans
-	_look_at(main, Vector3(5.0, 1.0, -3.5), Vector2(-8.5, 12.4))
+	# standing in the trench on the firing step, looking over the parapet at the cans
+	_look_at(main, Vector3(5.0, 1.0, -3.5), Vector2(-8.0, 11.6))
 	await _wait(1.4)
 	await _shot(out_dir, "wide_cans")
 
 	# the over-the-shoulder camera
 	if main.has_method("_debug_view"):
 		main.call("_debug_view", 1)
-		_look_at(main, Vector3(-4.0, 1.2, -6.0), Vector2(3.4, 12.0))
+		_look_at(main, Vector3(-4.0, 1.2, -6.0), Vector2(3.4, 12.4))
 		await _wait(1.4)
 		await _shot(out_dir, "wide_shoulder")
 		if main.has_method("_debug_view"):
 			main.call("_debug_view", 0)
 
 	for shot in SIZE_SHOTS:
-		_look_at(main, Vector3(-4.0, 1.2, -6.0), Vector2(3.4, 12.0))
+		_look_at(main, Vector3(-4.0, 1.2, -6.0), Vector2(3.4, 12.4))
 		win.size = shot[1]
 		await get_tree().process_frame
 		await get_tree().process_frame
