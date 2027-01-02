@@ -13,68 +13,117 @@ ERROR: Error loading custom project font 'res://assets/fonts/Caveat-SemiBold.wof
 [  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
 [92m[ DONE ][39m [1mfirst_scan_filesystem[22m
 [0m
-[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (5 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (6 steps)[39m[0m
 [   0% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  16% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  33% ] [90m[1mupdate_scripts_classes[22m | PathUtils[39m[0m
-[  50% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
-[  66% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  14% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  42% ] [90m[1mupdate_scripts_classes[22m | PathUtils[39m[0m
+[  57% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  71% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
 [92m[ DONE ][39m [1mupdate_scripts_classes[22m
 [0m
-[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (15 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (31 steps)[39m[0m
 [   0% ] [90m[1m_update_scan_actions[22m | Caveat-SemiBold.woff2[39m[0m
-[   6% ] [90m[1m_update_scan_actions[22m | char_cat.png[39m[0m
-[  12% ] [90m[1m_update_scan_actions[22m | char_mara.png[39m[0m
-[  18% ] [90m[1m_update_scan_actions[22m | char_pip.png[39m[0m
-[  25% ] [90m[1m_update_scan_actions[22m | char_tomas.png[39m[0m
-[  31% ] [90m[1m_update_scan_actions[22m | prop_cloud.png[39m[0m
-[  37% ] [90m[1m_update_scan_actions[22m | prop_cottage.png[39m[0m
-[  43% ] [90m[1m_update_scan_actions[22m | prop_sun.png[39m[0m
-[  50% ] [90m[1m_update_scan_actions[22m | prop_tree.png[39m[0m
-[  56% ] [90m[1m_update_scan_actions[22m | prop_well.png[39m[0m
-[  62% ] [90m[1m_update_scan_actions[22m | prop_windmill.png[39m[0m
-[  68% ] [90m[1m_update_scan_actions[22m | ground.png[39m[0m
-[  75% ] [90m[1m_update_scan_actions[22m | hills_panorama.png[39m[0m
-[  81% ] [90m[1m_update_scan_actions[22m | ui_strip.png[39m[0m
-[  87% ] [90m[1m_update_scan_actions[22m | icon.png[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | char_cat.png[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | char_mara.png[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | char_pip.png[39m[0m
+[  12% ] [90m[1m_update_scan_actions[22m | char_tomas.png[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | fp_gun.png[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | prop_barbed_wire.png[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | prop_bunker.png[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | prop_bush.png[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | prop_cloud.png[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | prop_cottage.png[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | prop_crate.png[39m[0m
+[  37% ] [90m[1m_update_scan_actions[22m | prop_sandbags.png[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | prop_sun.png[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | prop_tree.png[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | prop_tree_bare.png[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | prop_well.png[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | prop_windmill.png[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | splat_a.png[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | splat_b.png[39m[0m
+[  62% ] [90m[1m_update_scan_actions[22m | splat_c.png[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | splat_dot.png[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | target_board.png[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | target_can.png[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | target_dummy.png[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | ground.png[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | hills_panorama.png[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | trench_ground.png[39m[0m
+[  87% ] [90m[1m_update_scan_actions[22m | ui_strip.png[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | war_panorama.png[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | icon.png[39m[0m
 [92m[ DONE ][39m [1m_update_scan_actions[22m
 [0m
-[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (15 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (31 steps)[39m[0m
 [   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   3% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  12% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  18% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  25% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  37% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  43% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  50% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  56% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  59% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  62% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  81% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [  87% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
 [   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
 [   0% ] [90m[1mreimport[22m | Caveat-SemiBold.woff2[39m[0m
-[   6% ] [90m[1mreimport[22m | Caveat-SemiBold.woff2[39m[0m
-[  12% ] [90m[1mreimport[22m | char_cat.png[39m[0m
-[  18% ] [90m[1mreimport[22m | char_mara.png[39m[0m
-[  25% ] [90m[1mreimport[22m | char_pip.png[39m[0m
-[  31% ] [90m[1mreimport[22m | char_tomas.png[39m[0m
-[  37% ] [90m[1mreimport[22m | prop_cloud.png[39m[0m
-[  43% ] [90m[1mreimport[22m | prop_cottage.png[39m[0m
-[  50% ] [90m[1mreimport[22m | prop_sun.png[39m[0m
+[   3% ] [90m[1mreimport[22m | Caveat-SemiBold.woff2[39m[0m
+[   6% ] [90m[1mreimport[22m | icon.png[39m[0m
+[   9% ] [90m[1mreimport[22m | war_panorama.png[39m[0m
+[  12% ] [90m[1mreimport[22m | ui_strip.png[39m[0m
+[  15% ] [90m[1mreimport[22m | trench_ground.png[39m[0m
+[  18% ] [90m[1mreimport[22m | hills_panorama.png[39m[0m
+[  21% ] [90m[1mreimport[22m | ground.png[39m[0m
+[  25% ] [90m[1mreimport[22m | target_dummy.png[39m[0m
+[  28% ] [90m[1mreimport[22m | target_can.png[39m[0m
+[  31% ] [90m[1mreimport[22m | target_board.png[39m[0m
+[  34% ] [90m[1mreimport[22m | splat_dot.png[39m[0m
+[  37% ] [90m[1mreimport[22m | splat_c.png[39m[0m
+[  40% ] [90m[1mreimport[22m | splat_b.png[39m[0m
+[  43% ] [90m[1mreimport[22m | splat_a.png[39m[0m
+[  46% ] [90m[1mreimport[22m | prop_windmill.png[39m[0m
+[  50% ] [90m[1mreimport[22m | prop_well.png[39m[0m
+[  53% ] [90m[1mreimport[22m | prop_tree_bare.png[39m[0m
 [  56% ] [90m[1mreimport[22m | prop_tree.png[39m[0m
-[  62% ] [90m[1mreimport[22m | prop_well.png[39m[0m
-[  68% ] [90m[1mreimport[22m | prop_windmill.png[39m[0m
-[  75% ] [90m[1mreimport[22m | ground.png[39m[0m
-[  81% ] [90m[1mreimport[22m | hills_panorama.png[39m[0m
-[  87% ] [90m[1mreimport[22m | ui_strip.png[39m[0m
-[  93% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[  59% ] [90m[1mreimport[22m | prop_sun.png[39m[0m
+[  62% ] [90m[1mreimport[22m | prop_sandbags.png[39m[0m
+[  65% ] [90m[1mreimport[22m | prop_crate.png[39m[0m
+[  68% ] [90m[1mreimport[22m | prop_cottage.png[39m[0m
+[  71% ] [90m[1mreimport[22m | prop_cloud.png[39m[0m
+[  75% ] [90m[1mreimport[22m | prop_bush.png[39m[0m
+[  78% ] [90m[1mreimport[22m | prop_bunker.png[39m[0m
+[  81% ] [90m[1mreimport[22m | prop_barbed_wire.png[39m[0m
+[  84% ] [90m[1mreimport[22m | fp_gun.png[39m[0m
+[  87% ] [90m[1mreimport[22m | char_tomas.png[39m[0m
+[  90% ] [90m[1mreimport[22m | char_pip.png[39m[0m
+[  93% ] [90m[1mreimport[22m | char_mara.png[39m[0m
+[  96% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
 [92m[ DONE ][39m [1mreimport[22m
 [0m
-[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (15 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (31 steps)[39m[0m
 [   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
 [92m[ DONE ][39m [1mreimport[22m
 [0m

@@ -13,68 +13,117 @@ ERROR: Error loading custom project font 'res://assets/fonts/Caveat-SemiBold.wof
 [  83% ] first_scan_filesystem | Starting file scan...
 [ DONE ] first_scan_filesystem
 
-[   0% ] update_scripts_classes | Started Registering global classes... (5 steps)
+[   0% ] update_scripts_classes | Started Registering global classes... (6 steps)
 [   0% ] update_scripts_classes | 
-[  16% ] update_scripts_classes | 
-[  33% ] update_scripts_classes | PathUtils
-[  50% ] update_scripts_classes | 
-[  66% ] update_scripts_classes | 
+[  14% ] update_scripts_classes | 
+[  28% ] update_scripts_classes | 
+[  42% ] update_scripts_classes | PathUtils
+[  57% ] update_scripts_classes | 
+[  71% ] update_scripts_classes | 
 [ DONE ] update_scripts_classes
 
-[   0% ] _update_scan_actions | Started Scanning actions... (15 steps)
+[   0% ] _update_scan_actions | Started Scanning actions... (31 steps)
 [   0% ] _update_scan_actions | Caveat-SemiBold.woff2
-[   6% ] _update_scan_actions | char_cat.png
-[  12% ] _update_scan_actions | char_mara.png
-[  18% ] _update_scan_actions | char_pip.png
-[  25% ] _update_scan_actions | char_tomas.png
-[  31% ] _update_scan_actions | prop_cloud.png
-[  37% ] _update_scan_actions | prop_cottage.png
-[  43% ] _update_scan_actions | prop_sun.png
-[  50% ] _update_scan_actions | prop_tree.png
-[  56% ] _update_scan_actions | prop_well.png
-[  62% ] _update_scan_actions | prop_windmill.png
-[  68% ] _update_scan_actions | ground.png
-[  75% ] _update_scan_actions | hills_panorama.png
-[  81% ] _update_scan_actions | ui_strip.png
-[  87% ] _update_scan_actions | icon.png
+[   3% ] _update_scan_actions | char_cat.png
+[   6% ] _update_scan_actions | char_mara.png
+[   9% ] _update_scan_actions | char_pip.png
+[  12% ] _update_scan_actions | char_tomas.png
+[  15% ] _update_scan_actions | fp_gun.png
+[  18% ] _update_scan_actions | prop_barbed_wire.png
+[  21% ] _update_scan_actions | prop_bunker.png
+[  25% ] _update_scan_actions | prop_bush.png
+[  28% ] _update_scan_actions | prop_cloud.png
+[  31% ] _update_scan_actions | prop_cottage.png
+[  34% ] _update_scan_actions | prop_crate.png
+[  37% ] _update_scan_actions | prop_sandbags.png
+[  40% ] _update_scan_actions | prop_sun.png
+[  43% ] _update_scan_actions | prop_tree.png
+[  46% ] _update_scan_actions | prop_tree_bare.png
+[  50% ] _update_scan_actions | prop_well.png
+[  53% ] _update_scan_actions | prop_windmill.png
+[  56% ] _update_scan_actions | splat_a.png
+[  59% ] _update_scan_actions | splat_b.png
+[  62% ] _update_scan_actions | splat_c.png
+[  65% ] _update_scan_actions | splat_dot.png
+[  68% ] _update_scan_actions | target_board.png
+[  71% ] _update_scan_actions | target_can.png
+[  75% ] _update_scan_actions | target_dummy.png
+[  78% ] _update_scan_actions | ground.png
+[  81% ] _update_scan_actions | hills_panorama.png
+[  84% ] _update_scan_actions | trench_ground.png
+[  87% ] _update_scan_actions | ui_strip.png
+[  90% ] _update_scan_actions | war_panorama.png
+[  93% ] _update_scan_actions | icon.png
 [ DONE ] _update_scan_actions
 
-[   0% ] reimport | Started (Re)Importing Assets (15 steps)
+[   0% ] reimport | Started (Re)Importing Assets (31 steps)
 [   0% ] reimport | Preparing files to reimport...
+[   3% ] reimport | Preparing files to reimport...
 [   6% ] reimport | Preparing files to reimport...
+[   9% ] reimport | Preparing files to reimport...
 [  12% ] reimport | Preparing files to reimport...
+[  15% ] reimport | Preparing files to reimport...
 [  18% ] reimport | Preparing files to reimport...
+[  21% ] reimport | Preparing files to reimport...
 [  25% ] reimport | Preparing files to reimport...
+[  28% ] reimport | Preparing files to reimport...
 [  31% ] reimport | Preparing files to reimport...
+[  34% ] reimport | Preparing files to reimport...
 [  37% ] reimport | Preparing files to reimport...
+[  40% ] reimport | Preparing files to reimport...
 [  43% ] reimport | Preparing files to reimport...
+[  46% ] reimport | Preparing files to reimport...
 [  50% ] reimport | Preparing files to reimport...
+[  53% ] reimport | Preparing files to reimport...
 [  56% ] reimport | Preparing files to reimport...
+[  59% ] reimport | Preparing files to reimport...
 [  62% ] reimport | Preparing files to reimport...
+[  65% ] reimport | Preparing files to reimport...
 [  68% ] reimport | Preparing files to reimport...
+[  71% ] reimport | Preparing files to reimport...
 [  75% ] reimport | Preparing files to reimport...
+[  78% ] reimport | Preparing files to reimport...
 [  81% ] reimport | Preparing files to reimport...
+[  84% ] reimport | Preparing files to reimport...
 [  87% ] reimport | Preparing files to reimport...
+[  90% ] reimport | Preparing files to reimport...
+[  93% ] reimport | Preparing files to reimport...
 [   0% ] reimport | Executing pre-reimport operations...
 [   0% ] reimport | Caveat-SemiBold.woff2
-[   6% ] reimport | Caveat-SemiBold.woff2
-[  12% ] reimport | char_cat.png
-[  18% ] reimport | char_mara.png
-[  25% ] reimport | char_pip.png
-[  31% ] reimport | char_tomas.png
-[  37% ] reimport | prop_cloud.png
-[  43% ] reimport | prop_cottage.png
-[  50% ] reimport | prop_sun.png
+[   3% ] reimport | Caveat-SemiBold.woff2
+[   6% ] reimport | icon.png
+[   9% ] reimport | war_panorama.png
+[  12% ] reimport | ui_strip.png
+[  15% ] reimport | trench_ground.png
+[  18% ] reimport | hills_panorama.png
+[  21% ] reimport | ground.png
+[  25% ] reimport | target_dummy.png
+[  28% ] reimport | target_can.png
+[  31% ] reimport | target_board.png
+[  34% ] reimport | splat_dot.png
+[  37% ] reimport | splat_c.png
+[  40% ] reimport | splat_b.png
+[  43% ] reimport | splat_a.png
+[  46% ] reimport | prop_windmill.png
+[  50% ] reimport | prop_well.png
+[  53% ] reimport | prop_tree_bare.png
 [  56% ] reimport | prop_tree.png
-[  62% ] reimport | prop_well.png
-[  68% ] reimport | prop_windmill.png
-[  75% ] reimport | ground.png
-[  81% ] reimport | hills_panorama.png
-[  87% ] reimport | ui_strip.png
-[  93% ] reimport | Finalizing Asset Import...
+[  59% ] reimport | prop_sun.png
+[  62% ] reimport | prop_sandbags.png
+[  65% ] reimport | prop_crate.png
+[  68% ] reimport | prop_cottage.png
+[  71% ] reimport | prop_cloud.png
+[  75% ] reimport | prop_bush.png
+[  78% ] reimport | prop_bunker.png
+[  81% ] reimport | prop_barbed_wire.png
+[  84% ] reimport | fp_gun.png
+[  87% ] reimport | char_tomas.png
+[  90% ] reimport | char_pip.png
+[  93% ] reimport | char_mara.png
+[  96% ] reimport | Finalizing Asset Import...
 [ DONE ] reimport
 
-[   0% ] reimport | Started (Re)Importing Assets (15 steps)
+[   0% ] reimport | Started (Re)Importing Assets (31 steps)
 [   0% ] reimport | Executing post-reimport operations...
 [ DONE ] reimport
 
