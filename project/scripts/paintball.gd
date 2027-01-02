@@ -864,7 +864,7 @@ func _build_ui() -> void:
 
 	_touch_ui = TOUCH_UI or DisplayServer.is_touchscreen_available()
 	if OS.has_feature("web") or DisplayServer.is_touchscreen_available() or _touch_ui:
-		_hint_lb.text = "drag the view to look  ·  stick: walk  ·  tap the scene: paint!"
+		_hint_lb.text = "drag to look  ·  stick to walk  ·  tap to paint"
 	else:
 		_hint_lb.text = "drag / mouse: look  ·  tap / click: paint!  ·  WASD / arrows: walk  ·  C: crouch (hide in a dugout)  ·  SPACE: fire  ·  Tab: colour  ·  V: view  ·  R: reset"
 	_build_lb = _make_styled_label("build " + _build_version(), 16, Color(INK_SOFT, 0.9))
@@ -953,16 +953,21 @@ func _place_touch_buttons() -> void:
 		return
 	var portrait := sz.y > sz.x
 	var d := clampf(minf(sz.x, sz.y) * 0.115, 56.0, 80.0)
-	var fs := 15
-	var gap := d * 0.16
 	if portrait:
-		# phone held upright: 2x2 cluster on the right, just above the strip
-		var r := sz.x - 12.0
-		var b := sz.y - clampf(sz.y * 0.075, 42.0, 64.0) - 12.0
-		_set_btn_rect("view", Rect2(r - d, b - d, d, d), fs)
-		_set_btn_rect("crouch", Rect2(r - 2.0 * d - gap, b - d, d, d), fs)
-		_set_btn_rect("paint", Rect2(r - d, b - 2.0 * d - gap, d, d), fs)
-		_set_btn_rect("fire", Rect2(r - 2.0 * d - gap, b - 2.0 * d - gap, d, d), fs)
+		# four across: leave room for the stick on the left
+		var avail := sz.x - 12.0 - (_stick_r * 2.0 + 26.0) - 12.0
+		d = clampf((avail - 3.0 * 8.0) / 4.0, 44.0, 68.0)
+	var fs := 15
+	var gap := d * 0.16 if not portrait else 8.0
+	if portrait:
+		# phone held upright: four buttons in a row above the strip, to the right
+		# of the stick; the paint card stays in the corner behind them
+		var b := sz.y - clampf(sz.y * 0.075, 42.0, 64.0) - d - 12.0
+		var r := sz.x - 10.0
+		_set_btn_rect("view", Rect2(r - d, b, d, d), fs)
+		_set_btn_rect("paint", Rect2(r - 2.0 * d - gap, b, d, d), fs)
+		_set_btn_rect("crouch", Rect2(r - 3.0 * d - 2.0 * gap, b, d, d), fs)
+		_set_btn_rect("fire", Rect2(r - 4.0 * d - 3.0 * gap, b, d, d), fs)
 	else:
 		var fs2 := 16
 		var d2 := d
