@@ -923,14 +923,21 @@ func _rebuild_touch_buttons() -> void:
 		var btn := Button.new()
 		btn.text = b[0]
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.add_theme_font_size_override("font_size", 16)
-		btn.add_theme_color_override("font_color", Color(PAPER_LIGHT, 0.95))
+		btn.add_theme_font_size_override("font_size", 15)
+		btn.add_theme_color_override("font_color", Color(INK, 0.95))
+		btn.add_theme_color_override("font_pressed_color", Color(INK, 0.95))
+		btn.add_theme_color_override("font_hover_color", Color(INK, 0.95))
 		for st in ["normal", "hover", "pressed"]:
 			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(INK, 0.40 if st == "normal" else 0.62)
-			sb.border_color = Color(PAPER_LIGHT, 0.7)
+			sb.bg_color = Color(PAPER_LIGHT, 0.86 if st == "normal" else 0.97)
+			if st == "pressed":
+				sb.bg_color = Color("e6d9bd")
+			sb.border_color = Color(INK, 0.55)
 			sb.set_border_width_all(2)
 			sb.set_corner_radius_all(30)
+			sb.shadow_color = Color(0.1, 0.08, 0.06, 0.25)
+			sb.shadow_size = 3
+			sb.shadow_offset = Vector2(1.0, 2.0)
 			btn.add_theme_stylebox_override(st, sb)
 		var act: String = b[1]
 		btn.pressed.connect(_on_touch_button.bind(act))
@@ -959,10 +966,21 @@ func _place_touch_buttons() -> void:
 		var fs2 := 15
 		var d2 := 58.0
 		var b2 := sz.y - clampf(sz.y * 0.075, 42.0, 64.0) - 14.0
-		_set_btn_rect("view", Rect2(sz.x - 12.0 - d2, b2 - d2, d2, d2), fs2)
-		_set_btn_rect("paint", Rect2(sz.x - 12.0 - 2.0 * d2 - gap, b2 - d2, d2, d2), fs2)
-		_set_btn_rect("crouch", Rect2(sz.x - 12.0 - 3.0 * d2 - 2.0 * gap, b2 - d2, d2, d2), fs2)
-		_set_btn_rect("fire", Rect2(sz.x - 12.0 - 2.0 * d2 - gap, b2 - 2.0 * d2 - gap, d2, d2), fs2)
+		# in landscape the paint marker card owns the bottom-right corner, so
+		# the buttons sit to its left
+		var r2 := sz.x - maxf(12.0, sz.x * 0.30)
+		_set_btn_rect("view", Rect2(r2 - d2, b2 - d2, d2, d2), fs2)
+		_set_btn_rect("paint", Rect2(r2 - 2.0 * d2 - gap, b2 - d2, d2, d2), fs2)
+		_set_btn_rect("crouch", Rect2(r2 - 3.0 * d2 - 2.0 * gap, b2 - d2, d2, d2), fs2)
+		_set_btn_rect("fire", Rect2(r2 - 2.0 * d2 - gap, b2 - 2.0 * d2 - gap, d2, d2), fs2)
+
+
+func _sync_fire_button() -> void:
+	if not _ui_buttons.has("fire"):
+		return
+	var fb: Button = _ui_buttons["fire"]
+	fb.text = "STOP" if _auto_fire else "FIRE"
+	fb.modulate = Color(1.0, 0.78, 0.72, 1.0) if _auto_fire else Color(1, 1, 1, 1)
 
 
 func _set_btn_rect(action: String, r: Rect2, fs: int) -> void:
@@ -980,6 +998,7 @@ func _on_touch_button(action: String) -> void:
 	match action:
 		"fire":
 			_auto_fire = not _auto_fire
+			_sync_fire_button()
 			_toast("paintball gun firing" if _auto_fire else "firing stopped")
 			if _auto_fire and _cooldown <= 0.0:
 				_fire_at_crosshair()
@@ -1095,13 +1114,6 @@ func _draw_hud() -> void:
 		_hud.draw_arc(knob, 28.0, 0.0, TAU, 30, Color(INK, 0.75), 3.0)
 		_hud.draw_circle(knob, 22.5, Color(pcol, 0.92))
 		_hud.draw_arc(knob, 22.5, 0.0, TAU, 30, Color(INK, 0.45), 2.0)
-		# FIRE button state tint
-		if _ui_buttons.has("fire"):
-			var fb: Button = _ui_buttons["fire"]
-			if _auto_fire:
-				fb.modulate = Color(1.0, 0.72, 0.62, 1.0)
-			else:
-				fb.modulate = Color(1, 1, 1, 1)
 	# inside the dugout: the world dims towards the edges of the frame
 	if _in_dugout:
 		var sz := _hud.size
@@ -1354,6 +1366,7 @@ func _toggle_view() -> void:
 		_toast("first person")
 	_gun_root.visible = _view_mode == 0
 	_auto_fire = false
+	_sync_fire_button()
 
 
 func _screen_ray(pos: Vector2) -> Vector3:
