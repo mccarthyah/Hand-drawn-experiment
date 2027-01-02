@@ -1,0 +1,17 @@
+# Godot import cache / editor state
+project/.godot/
+*.translation
+
+# Build outputs & generated artifacts
+build/
+dist/
+shots_out/
+ci-logs/
+*.tmp
+
+# Python bytecode from tools/
+__pycache__/
+*.pyc
+
+# Build stamp written locally / by CI before an export
+project/BUILD

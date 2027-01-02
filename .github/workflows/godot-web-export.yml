@@ -1,0 +1,154 @@
+name: Godot 4.8 Web export
+
+on:
+  push:
+    branches: ["arena/b00d1f41-hand-drawn-experiment"]
+    paths-ignore: [".ci-results/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  GODOT_VERSION: "4.8-stable"
+  TEMPLATES_DIR: "4.8.stable"
+
+jobs:
+  export:
+    # The workflow commits its results to .ci-results/ on this branch; skip re-runs
+    # triggered by that commit.
+    if: "!contains(github.event.head_commit.message || '', '[ci-results]')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      export_ok: ${{ steps.export.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install runtime libraries for the Godot editor
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb libgl1 mesa-utils libegl1 libgl1-mesa-dri libpulse0 libasound2t64 || \
+          sudo apt-get install -y -qq xvfb libgl1 mesa-utils libegl1 libgl1-mesa-dri libpulse0 libasound2
+
+      - name: Download Godot 4.8 and the export templates
+        run: |
+          set -euo pipefail
+          base="https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}"
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}"
+          curl -fsSL "${base}/Godot_v${GODOT_VERSION}_linux.x86_64.zip" -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/Godot_v${GODOT_VERSION}_linux.x86_64"
+          ln -sf "$HOME/.local/bin/Godot_v${GODOT_VERSION}_linux.x86_64" "$HOME/.local/bin/godot"
+          curl -fsSL "${base}/Godot_v${GODOT_VERSION}_export_templates.tpz" -o /tmp/templates.tpz
+          unzip -q /tmp/templates.tpz -d /tmp/godot-templates
+          cp /tmp/godot-templates/templates/* "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}/"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/godot" --version
+          ls "$HOME/.local/share/godot/export_templates/${TEMPLATES_DIR}/" | head -30
+
+      - name: Stamp the build with the commit
+        run: |
+          echo "stamping ${GITHUB_SHA:0:7}"
+          sed -i -E "s|^config/version=.*|config/version=\"1.1.0-${GITHUB_SHA:0:7}\"|" project/project.godot
+          grep -n "^config/version" project/project.godot
+
+      - name: Import project (headless)
+        run: |
+          set +e
+          mkdir -p ci-logs
+          godot --headless --path project --import --log-file "$PWD/ci-logs/import.log" 2>&1 | tee ci-logs/import.stdout.log || true
+          echo "--- import log errors ---"
+          grep -nE "SCRIPT ERROR|Parse Error|ERROR:" ci-logs/import.log | head -60 || echo "no errors in import.log"
+
+      - name: Render screenshots with a real (software GL) renderer
+        run: |
+          set +e
+          mkdir -p ci-logs shots_out
+          export LIBGL_ALWAYS_SOFTWARE=1
+          ls /usr/lib/x86_64-linux-gnu/dri/ 2>/dev/null | head -5 || true
+          timeout 420 xvfb-run -a -s "-screen 0 1920x1200x24" \
+            godot --path project res://screenshot.tscn -- "$PWD/shots_out" \
+            --log-file "$PWD/ci-logs/shots.log" 2>&1 | tee ci-logs/shots.stdout.log || true
+          echo "--- shots log ---"
+          tail -60 ci-logs/shots.stdout.log
+          ls -la shots_out 2>/dev/null || true
+
+      - name: Export Web build
+        id: export
+        run: |
+          set +e
+          mkdir -p build/web
+          godot --headless --path project --export-release "Web" "$PWD/build/web/index.html" --log-file "$PWD/ci-logs/export.log" 2>&1 | tee ci-logs/export.stdout.log || true
+          echo "--- export log tail ---"
+          tail -30 ci-logs/export.stdout.log
+          ls -la build/web
+          if [ -s build/web/index.html ] && [ -s build/web/index.pck ] && [ -s build/web/index.wasm ]; then
+            echo "EXPORT_OK"
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "EXPORT_FAILED"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pack outputs into .ci-results
+        run: |
+          set +e
+          rm -rf .ci-results
+          mkdir -p .ci-results/screenshots .ci-results/logs
+          if [ -s build/web/index.html ]; then
+            (cd build/web && zip -qr ../../.ci-results/paper-valley-web.zip .)
+          fi
+          cp shots_out/*.png .ci-results/screenshots/ 2>/dev/null
+          cp ci-logs/*.log ci-logs/*.stdout.log .ci-results/logs/ 2>/dev/null
+          ls -la .ci-results .ci-results/screenshots .ci-results/logs
+          echo "pack done"
+
+      - name: Upload Pages artifact
+        if: steps.export.outputs.ok == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+
+      - name: Upload workflow artifact for humans
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paper-valley-web-export
+          path: .ci-results/
+          if-no-files-found: warn
+
+      - name: Commit results back to the branch
+        if: always()
+        run: |
+          set +e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f .ci-results
+          if git diff --cached --quiet; then
+            echo "no changes to commit"
+            exit 0
+          fi
+          git commit -q -m "[ci-results] Godot 4.8 web export + screenshots (${{ github.run_id }})"
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  deploy:
+    # Publish the exported web build to GitHub Pages:
+    # https://mccarthyah.github.io/Hand-drawn-experiment/
+    needs: export
+    if: needs.export.outputs.export_ok == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
