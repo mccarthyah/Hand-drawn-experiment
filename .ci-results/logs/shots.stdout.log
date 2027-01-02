@@ -21,7 +21,7 @@ SCREENSHOT wide_parapet 1280x720
 SCREENSHOT wide_firing 1280x720
 RAW_GAME size=(1280, 720)
 HERO_CAM pos=(3.4, 1.7, 12.4) rot=(-1.444978, 27.70575, 0.0) fov=62.0 current=true
-BUILD v1.1.0-a703f35
+BUILD v1.1.0-67755b6
 STATE _score = 400
 STATE _shots = 3
 STATE _hits = 3
@@ -37,7 +37,7 @@ SCREENSHOT wide_cans 1280x720
 SCREENSHOT wide_shoulder 1280x720
 SCREENSHOT square_900x900 900x900
 SCREENSHOT narrow_540x960 540x960
-STATE after stick walk: _walk_pos = (11.64494, 11.72233)
+STATE after stick walk: _walk_pos = (11.69913, 11.75208)
 SCREENSHOT narrow_walk 540x960
 STATE after tap: _shots = 5 _hits = 3
 SCREENSHOT narrow_tap 540x960
