@@ -20,15 +20,15 @@ RENDER_PROBE OK: 3D rendering works, depth test OK
 SCREENSHOT wide_parapet 1280x720
 SCREENSHOT wide_firing 1280x720
 RAW_GAME size=(1280, 720)
-HERO_CAM pos=(0.0, 1.7, 13.5) rot=(-1.6, -17.0, 0.0) fov=62.0 current=true
+HERO_CAM pos=(0.06, 1.7, 12.35) rot=(-1.6, -17.0, 0.0) fov=62.0 current=true
 STATE _score = 400
 STATE _shots = 3
 STATE _hits = 3
 STATE _paint_idx = 0
 STATE _view_mode = 0
-STATE _walk_pos = (0.0, 13.5)
+STATE _walk_pos = (0.06, 12.35)
 TARGETS n=23
-WORLD meshes=3 paper_sprites=123
+WORLD meshes=3 paper_sprites=137
 SCREENSHOT wide_trench 1280x720
 SCREENSHOT wide_cans 1280x720
 SCREENSHOT wide_shoulder 1280x720
