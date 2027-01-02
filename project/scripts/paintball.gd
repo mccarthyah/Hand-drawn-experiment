@@ -62,13 +62,17 @@ const PAINTS := [
 #   z = 14.5 : the continuous rear parapet
 #   z = -2.0 : a small redoubt out on the right of the field
 const WALLS := [
-	[-26.0, -19.05, 9.8, 1.78],
-	[-15.35, -1.45, 9.8, 1.78],
-	[1.45, 15.35, 9.8, 1.78],
-	[19.05, 26.0, 9.8, 1.78],
-	[-26.0, 26.0, 14.5, 1.55],
-	[6.6, 11.2, -2.0, 1.40],
+	[-26.0, -19.05, 9.8, 1.60],
+	[-15.35, -1.45, 9.8, 1.60],
+	[1.45, 15.35, 9.8, 1.60],
+	[19.05, 26.0, 9.8, 1.60],
+	[-26.0, 26.0, 14.5, 1.45],
+	[6.6, 11.2, -2.0, 1.45],
 ]
+# In prop_sandbags.png the drawn bags fill the middle ~56% of the paper sheet
+# (a blank torn margin above and below), so each card is dropped by this
+# fraction of its height to make the bags sit right on the ground.
+const BAG_FOOT := 0.225
 const WALL_HALF_T := 0.32      # half thickness of a sandbag row for walking
 const PARAPET_BERM := 1.55     # the firing step: keep this far back from the parapet
 
@@ -487,10 +491,11 @@ func _add_wall(x0: float, x1: float, z: float, h: float) -> void:
 	var spacing := 0.0
 	if n > 1:
 		spacing = (span - w) / float(n - 1)
+	var sheet_h := w * float(bag_tex.get_size().y) / float(bag_tex.get_size().x)
 	for i in n:
 		var x := x0 + w * 0.5 + spacing * float(i)
 		_world_holder.add_child(_make_paper_sprite(bag_tex, w,
-			Vector3(x, 0.0, z + fposmod(x * 0.37, 0.14) - 0.07), false))
+			Vector3(x, -BAG_FOOT * sheet_h, z + fposmod(x * 0.37, 0.14) - 0.07), false))
 	# the front parapet keeps the player back on its firing step so the
 	# sandbag paper cards are never seen nose-to-paper
 	var depth := PARAPET_BERM if absf(z - TRENCH_FRONT_Z) < 0.05 else WALL_HALF_T
@@ -770,7 +775,7 @@ func _build_ui() -> void:
 	if _touch_ui:
 		_hint_lb.text = "drag: look  ·  tap: paint!  ·  arrows: walk  ·  R: reset"
 	else:
-		_hint_lb.text = "drag / mouse: look  ·  tap / click: paint!  ·  WASD / arrows: walk  ·  C: crouch  ·  SPACE: fire  ·  Tab: colour  ·  V: view  ·  R: reset"
+		_hint_lb.text = "drag / mouse: look  ·  tap / click: paint!  ·  WASD / arrows: walk  ·  C: crouch (hide in a dugout)  ·  SPACE: fire  ·  Tab: colour  ·  V: view  ·  R: reset"
 	_refresh_hud()
 
 
