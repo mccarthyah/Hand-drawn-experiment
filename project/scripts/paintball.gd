@@ -884,18 +884,18 @@ func _build_ui() -> void:
 	_reload_btn.text = "⟳ RELOAD"
 	_reload_btn.focus_mode = Control.FOCUS_NONE
 	_reload_btn.add_theme_font_size_override("font_size", 16)
-		_reload_btn.add_theme_color_override("font_color", Color(INK, 0.92))
-		for st in ["normal", "hover", "pressed"]:
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(PAPER_LIGHT, 0.78 if st == "normal" else 0.97)
-			sb.border_color = Color(INK, 0.5)
-			sb.set_border_width_all(2)
-			sb.set_corner_radius_all(10)
-			sb.content_margin_left = 14.0
-			sb.content_margin_right = 14.0
-			sb.content_margin_top = 6.0
-			sb.content_margin_bottom = 6.0
-			_reload_btn.add_theme_stylebox_override(st, sb)
+	_reload_btn.add_theme_color_override("font_color", Color(INK, 0.92))
+	for st in ["normal", "hover", "pressed"]:
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(PAPER_LIGHT, 0.78 if st == "normal" else 0.97)
+		sb.border_color = Color(INK, 0.5)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 14.0
+		sb.content_margin_right = 14.0
+		sb.content_margin_top = 6.0
+		sb.content_margin_bottom = 6.0
+		_reload_btn.add_theme_stylebox_override(st, sb)
 	_reload_btn.pressed.connect(_force_reload)
 	_ui_btn_root.add_child(_reload_btn)
 	_rebuild_touch_buttons()
