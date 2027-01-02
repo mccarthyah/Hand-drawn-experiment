@@ -55,32 +55,32 @@ const PAINTS := [
 ]
 
 # --- the trench line: sandbag walls ------------------------------------------
-# [x0, x1, z, height]  -- front parapet, second row, rear parapet
+# [x0, x1, z, height]
+#   z = 11.4 : the front parapet (gaps: the duckboard track at |x| < 1.45 and
+#              the two dugout bunkers at x = +-17.2)
+#   z = 14.9 : the continuous rear parapet
+#   z = -2.0 : a small redoubt out on the right of the field
 const WALLS := [
-	[-11.6, -1.5, 11.6, 1.34],
-	[1.5, 11.6, 11.6, 1.34],
-	[-26.0, -20.4, 12.3, 1.42],
-	[-13.4, -4.6, 12.3, 1.42],
-	[4.6, 13.4, 12.3, 1.42],
-	[20.4, 26.0, 12.3, 1.42],
-	[-26.0, -20.6, 14.7, 1.30],
-	[-13.4, -4.6, 14.7, 1.30],
-	[4.6, 13.4, 14.7, 1.30],
-	[20.6, 26.0, 14.7, 1.30],
-	# a small redoubt out near the right-hand targets
-	[6.6, 11.2, -2.0, 1.40],
+	[-26.0, -19.05, 11.4, 1.40],
+	[-15.35, -1.45, 11.4, 1.40],
+	[1.45, 15.35, 11.4, 1.40],
+	[19.05, 26.0, 11.4, 1.40],
+	[-26.0, 26.0, 14.9, 1.25],
+	[6.6, 11.2, -2.0, 1.35],
 ]
-const WALL_BLOCK := {
-	11.6: Vector2(0.60, 0.60),
-	12.3: Vector2(0.55, 0.50),
-	14.7: Vector2(0.55, 0.50),
-	-2.0: Vector2(0.60, 0.55),
-}
+const WALL_HALF_T := 0.32      # half thickness of a sandbag row for walking
 
-# dugout bunkers: [x, z, height]  (the gap they fill in the 12.3 sandbag row)
+const TRENCH_FRONT_Z := 11.4
+const TRENCH_REAR_Z := 14.9
+const TRENCH_GAP_HALF := 1.45  # the duckboard track breaks the parapet here
+const TRENCH_MIN_X := -26.0
+const TRENCH_MAX_X := 26.0
+const START_POS := Vector2(0.06, 12.35)
+
+# dugout bunkers: [x, z, height]  (each fills the gap it stands in)
 const BUNKERS := [
-	[-17.2, 12.25, 2.45],
-	[17.2, 12.25, 2.45],
+	[-17.2, 11.36, 2.45],
+	[17.2, 11.36, 2.45],
 ]
 const BUNKER_HALF_W := 1.85
 
@@ -185,17 +185,13 @@ const WIRE := [
 
 # sky cut-outs behind the trench: [x, y, z, height, drift, phase]
 const CLOUDS := [
-	[-30.0, 16.0, -52.0, 8.0, 0.50, 0.0],
-	[-8.0, 20.0, -55.0, 6.5, 0.22, 1.7],
-	[12.0, 23.0, -54.0, 7.0, 0.15, 3.1],
-	[32.0, 17.0, -52.0, 6.0, 0.30, 4.4],
-	[-48.0, 22.0, -50.0, 6.8, 0.20, 5.5],
-	[48.0, 24.0, -50.0, 7.0, 0.18, 2.4],
-	[4.0, 17.0, 54.0, 7.0, 0.24, 0.8],
-	[-26.0, 21.0, 52.0, 6.4, 0.18, 2.9],
-	[30.0, 19.0, 52.0, 6.6, 0.21, 4.9],
+	[-34.0, 25.0, -50.0, 7.0, 0.50, 0.0],
+	[-6.0, 29.0, -53.0, 6.0, 0.22, 1.7],
+	[22.0, 27.0, -51.0, 6.5, 0.15, 3.1],
+	[46.0, 24.0, -50.0, 6.0, 0.30, 4.4],
+	[-18.0, 28.0, 52.0, 6.4, 0.20, 5.5],
+	[30.0, 30.0, 51.0, 6.0, 0.18, 2.4],
 ]
-
 
 # =============================================================================
 # state
@@ -220,7 +216,7 @@ var _yaw_goal := 0.0
 var _pitch := 0.02              # radians, + looks up
 var _pitch_target := 0.02
 var _pitch_goal := 0.02
-var _walk_pos := Vector2(0.0, 13.5)   # x, z on the ground sheet
+var _walk_pos := Vector2(0.06, 12.35)   # x, z on the ground sheet
 var _move_x := 0.0
 var _move_z := 0.0
 var _step_phase := 0.0
@@ -266,6 +262,7 @@ var _score_lb: Label
 var _shot_lb: Label
 var _paint_lb: Label
 var _found_lb: Label
+var _cover_lb: Label
 var _hint_lb: Label
 var _title_lb: Label
 var _toast_lb: Label
@@ -431,12 +428,13 @@ func _build_world() -> void:
 	# sky cut-outs
 	for c in CLOUDS:
 		var cl := _make_paper_sprite(_tex("prop_cloud"), c[3], Vector3(c[0], c[1], c[2]), false)
+		(cl.get_meta("sprite") as Sprite3D).modulate = Color(1.0, 1.0, 1.0, 0.82)
 		cl.set_meta("drift", c[4])
 		cl.set_meta("phase", c[5])
 		cl.set_meta("base_y", c[1])
 		_world_holder.add_child(cl)
 		_clouds.append(cl)
-	_world_holder.add_child(_make_paper_sprite(_tex("prop_sun"), 6.5, Vector3(-18.0, 27.0, -50.0), false))
+	_world_holder.add_child(_make_paper_sprite(_tex("prop_sun"), 6.0, Vector3(-20.0, 30.0, -50.0), false))
 
 	# sandbag walls
 	for w in WALLS:
@@ -468,16 +466,21 @@ func _build_world() -> void:
 
 
 func _add_wall(x0: float, x1: float, z: float, h: float) -> void:
-	# sandbags.png is 511x232: at height h it is h * 511/232 = 2.20 * h wide
+	# sandbags.png is 511x232: at height h one tile is h * 511/232 = 2.20 * h wide.
+	# Overlap the tiles and spread them so the row covers [x0, x1] exactly.
 	var w := h * 2.20
-	var step := w * 0.78
-	var x := x0 + w * 0.5
-	while x < x1 - w * 0.2:
+	var span := x1 - x0
+	var n := 1
+	if span > w:
+		n = int(ceil((span - w) / (w * 0.70))) + 1
+	var spacing := 0.0
+	if n > 1:
+		spacing = (span - w) / float(n - 1)
+	for i in n:
+		var x := x0 + w * 0.5 + spacing * float(i)
 		_world_holder.add_child(_make_paper_sprite(_tex("prop_sandbags"), h,
 			Vector3(x, 0.0, z + fposmod(x * 0.37, 0.14) - 0.07), false))
-		x += step
-	var d: Vector2 = WALL_BLOCK[z]
-	_blockers.append([x0, z - d.x, x1, z + d.y])
+	_blockers.append([x0, z - WALL_HALF_T, x1, z + WALL_HALF_T])
 
 
 func _add_wire(x0: float, z0: float, x1: float, z1: float) -> void:
@@ -647,7 +650,7 @@ func _build_camera() -> void:
 	_cam_hero.fov = 62.0
 	_cam_hero.near = 0.06
 	_cam_hero.far = 200.0
-	_cam_hero.position = Vector3(0.0, EYE_H, 13.5)
+	_cam_hero.position = Vector3(0.0, EYE_H, 12.35)
 	_subvp.add_child(_cam_hero)
 	_cam_hero.current = true
 
@@ -734,6 +737,8 @@ func _build_ui() -> void:
 	_ui_root.add_child(_paint_lb)
 	_found_lb = _make_styled_label("FOUND 0/0", 22, INK)
 	_ui_root.add_child(_found_lb)
+	_cover_lb = _make_styled_label("IN COVER", 20, Color(INK_SOFT, 0.95))
+	_ui_root.add_child(_cover_lb)
 	_hint_lb = _make_styled_label("", 21, Color(INK_SOFT, 0.95))
 	_ui_root.add_child(_hint_lb)
 	_toast_lb = _make_styled_label("", 30, Color(INK, 0.92))
@@ -781,10 +786,12 @@ func _layout_ui() -> void:
 	_strip.size = Vector2(w, strip_h)
 	_title_lb.position = Vector2(18.0, 10.0)
 	_title_lb.add_theme_font_size_override("font_size", 22 if small else 26)
+	_cover_lb.position = Vector2(18.0, 44.0)
+	_cover_lb.add_theme_font_size_override("font_size", 18 if small else 20)
 	var inner_y := h - strip_h + strip_h * 0.22
 	if small:
 		# narrow / portrait: stack the readouts in two rows above the strip
-		_found_lb.position = Vector2(18.0, 44.0)
+		_found_lb.position = Vector2(18.0, 70.0)
 		_found_lb.add_theme_font_size_override("font_size", 20)
 		_score_lb.position = Vector2(w - 160.0, 10.0)
 		_score_lb.add_theme_font_size_override("font_size", 24)
@@ -794,7 +801,7 @@ func _layout_ui() -> void:
 		_paint_lb.add_theme_font_size_override("font_size", 18)
 		_shot_lb.visible = true
 	else:
-		_found_lb.position = Vector2(18.0, 46.0)
+		_found_lb.position = Vector2(18.0, 72.0)
 		_found_lb.add_theme_font_size_override("font_size", 22)
 		_score_lb.position = Vector2(22.0, inner_y)
 		_score_lb.add_theme_font_size_override("font_size", 30)
@@ -809,7 +816,7 @@ func _layout_ui() -> void:
 		_hint_lb.position = Vector2(16.0, h - strip_h - 28.0)
 		_hint_lb.add_theme_font_size_override("font_size", 17)
 	else:
-		_hint_lb.position = Vector2(18.0, 74.0)
+		_hint_lb.position = Vector2(18.0, 100.0) if not small else Vector2(18.0, 96.0)
 		_hint_lb.add_theme_font_size_override("font_size", 20)
 
 
@@ -981,7 +988,7 @@ func _look(dyaw: float, dpitch: float) -> void:
 
 
 func _reset_view() -> void:
-	_walk_pos = Vector2(0.0, 13.5)
+	_walk_pos = START_POS
 	_yaw_goal = 0.0
 	_pitch_goal = 0.02
 	_toast("back at the parapet")
@@ -1088,10 +1095,14 @@ func _update_movement(delta: float) -> void:
 	var dip_want := (0.5 + 0.5 * sin(_step_phase * TAU)) * 0.03 * clampf(speed / WALK_SPEED, 0.0, 1.0)
 	_step_dip = lerpf(_step_dip, dip_want, 1.0 - exp(-14.0 * delta))
 
-	var on_duck := (absf(_walk_pos.x) < 1.35 and _walk_pos.y < 22.0 and _walk_pos.y > -1.0) \
-		or (absf(_walk_pos.y - 13.5) < 0.95 and absf(_walk_pos.x) < 21.0)
-	var eye_target := EYE_H + (EYE_DUCK if on_duck else 0.0) - _step_dip
+	var eye_target := EYE_H + (EYE_DUCK if _on_duck() else 0.0) - _step_dip
 	_eye_y = lerpf(_eye_y, eye_target, 1.0 - exp(-10.0 * delta))
+
+
+func _on_duck() -> bool:
+	# standing on a drawn duckboard track: the north track or the trench walkway
+	return (absf(_walk_pos.x) < 1.35 and _walk_pos.y < 22.0 and _walk_pos.y > -1.0) \
+		or (absf(_walk_pos.y - 13.5) < 1.05 and absf(_walk_pos.x) < 21.0)
 
 
 func _move_axis(x: float, z: float, try_x: bool) -> void:
@@ -1126,6 +1137,8 @@ func _update_camera(delta: float) -> void:
 	if not is_nan(_debug_pos.x):
 		_walk_pos = _debug_pos
 		_debug_pos = Vector2(NAN, NAN)
+		_step_dip = 0.0
+		_eye_y = EYE_H + (EYE_DUCK if _on_duck() else 0.0)
 
 	# smooth but quick: yaw keeps its shortest way round
 	var ka := 1.0 - exp(-24.0 * delta)
@@ -1158,13 +1171,15 @@ func _update_gun(delta: float) -> void:
 		# screen, big enough to see but leaving the view clear
 		var half_h := tan(deg_to_rad(_cam_hero.fov * 0.5)) * GUN_Z
 		var half_w := half_h * _aspect()
-		var pix := minf(0.62 * 2.0 * half_h / GUN_TEX_H, 1.30 * 2.0 * half_w / GUN_TEX_W)
+		# card height 0.72 * half_h in landscape; in portrait fit it to the width
+		var pix := minf(0.72 * half_h / GUN_TEX_H, 1.5 * half_w / GUN_TEX_W)
 		_gun_pix = pix
 		_gun_sprite.pixel_size = pix
 		var card_w := GUN_TEX_W * pix
 		var card_h := GUN_TEX_H * pix
-		var corner := Vector3(half_w * 0.97, -half_h * 0.93, -GUN_Z)
-		var base := Vector3(corner.x - card_w, corner.y + card_h, -GUN_Z)
+		# right edge at 0.975 half-width, bottom edge below the screen edge so
+		# the hand runs off the corner of the view
+		var base := Vector3(half_w * 0.975 - card_w, -half_h * 1.16 + card_h, -GUN_Z)
 		var sway_x := 0.012 * sin(_step_phase * TAU) * _gun_pix / 0.0022
 		var sway_y := 0.009 * absf(sin(_step_phase * TAU + 0.7)) * _gun_pix / 0.0022
 		_gun_root.position = base + Vector3(sway_x, sway_y - 0.03 * _recoil, 0.09 * _recoil)
@@ -1335,8 +1350,6 @@ func _impact(ball: Dictionary, res: Dictionary) -> void:
 		else:
 			_toast("+%d" % pts)
 		_score += pts + bonus
-		var sp: Sprite3D = t["sprite"]
-		sp.modulate = col.lightened(0.25)
 		if t["kind"] == "can" and not t["toppled"]:
 			t["toppled"] = true
 			t["tip_dir"] = -1.0 if _rng.randf() < 0.5 else 1.0
@@ -1505,6 +1518,11 @@ func _update_ui(delta: float) -> void:
 		_hint_lb.modulate.a = clampf(_hint_t / 1.5, 0.0, 1.0)
 	if _ui_root.size != _last_ui_size:
 		_layout_ui()
+	# cover status: behind the parapet, or out in the open field
+	var behind := _walk_pos.y > TRENCH_FRONT_Z + 0.45 and _walk_pos.y < TRENCH_REAR_Z \
+		and _walk_pos.x > TRENCH_MIN_X and _walk_pos.x < TRENCH_MAX_X
+	_cover_lb.text = "IN COVER" if behind else "IN THE OPEN"
+	_cover_lb.add_theme_color_override("font_color", Color(INK_SOFT, 0.95) if behind else Color("8a4a32", 0.95))
 	_hud.queue_redraw()
 
 
